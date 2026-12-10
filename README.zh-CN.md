@@ -1,10 +1,12 @@
-# MPC60 Dev Tools
+# <img src="assets/mpc60-dev-tools-icon.png" width="32" height="32" alt=""> MPC60 Dev Tools
 
 一套工具，延续 MPC60 的进化之路。
 
 [当前正式版 · v1.0.0](https://github.com/gzproduction95-a11y/mpc60-dev-tools/releases/tag/v1.0.0)
 
 [English](README.md)
+
+![MPC60 Dev Tools 主题图](assets/mpc60-dev-tools-cover.png)
 
 [从空白电脑开始](docs/first-run.zh-CN.md) · [深度调试](docs/debugging.md)
 

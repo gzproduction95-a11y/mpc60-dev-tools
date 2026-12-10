@@ -1,10 +1,12 @@
-# MPC60 Dev Tools
+# <img src="assets/mpc60-dev-tools-icon.png" width="32" height="32" alt=""> MPC60 Dev Tools
 
 One toolkit. For taking the MPC60 further.
 
 [Current release · v1.0.0](https://github.com/gzproduction95-a11y/mpc60-dev-tools/releases/tag/v1.0.0)
 
 [简体中文](README.zh-CN.md)
+
+![MPC60 Dev Tools cover](assets/mpc60-dev-tools-cover.png)
 
 [Start on a new computer](docs/first-run.md) · [Deep debugging](docs/debugging.md)
 
