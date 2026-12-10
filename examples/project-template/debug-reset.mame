@@ -1,0 +1,4 @@
+dasm reset-disassembly.txt,ffff0,10
+g 5000
+dasm sys-entry-disassembly.txt,5000,10
+quit

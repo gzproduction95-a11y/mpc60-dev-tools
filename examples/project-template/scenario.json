@@ -1,0 +1,7 @@
+[
+  {"wait_lcd": {"contains": "HELLO MPC60"}},
+  {"press": {"button": "soft1"}},
+  {"wait_lcd": {"contains": "SOFT 1 RECEIVED"}},
+  {"press": {"button": "main"}},
+  {"wait_lcd": {"contains": "Play/Record", "cancel_scsi": true}}
+]

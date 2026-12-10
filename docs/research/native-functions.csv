@@ -1,0 +1,513 @@
+rom_address,runtime_cs_ip,runtime_address,observed_role,observed_inputs,observed_return,observed_effect_or_limit,evidence
+C0000,UNKNOWN,C0000,cold startup,none,init chain,not a callable API,ROM-SCOPED
+C0093,UNKNOWN,UNKNOWN,boot initialization descriptor scheduler,UNKNOWN,UNKNOWN,F80E descriptor indirect FAR calls,ROM-SCOPED
+C0102,UNKNOWN,C0102,copy ROM source to overlay RAM,"ES=23E9, DS=FC9E, SI=0010, CX=24E0",RETF,dest 23E90–2636F reserved,ROM-SCOPED
+C0120,C010:0020,C0120,BIOS initialiser / IVT writer,startup initializer descriptor F80EA,RETF,IVT/I/O/BIOS workspace initialization,ROM-SCOPED
+C025F,C010:015F,C025F,INT45 MZ-style relocating loader,DS:DX NUL filename (copies max20 chars); ES load segment,AX=0; ES:BX entry; SI:DI proposed stack; success/failure IRET,"loads into arbitrary supplied segment, relocates words; global0040 workspace",ROM-SCOPED
+C0474,C010:0374,C0474,INT41 native filesystem dispatcher,"AX selector 0..15; op4/5 BL handle, CX requested, DS:DX buffer","AX status; CX actual on reviewed op4/5 exits; RETF 2, current FLAGS",STI/CLD; shared BIOS DS=0040; short I/O possible with AX=0,ROM-SCOPED
+C0615,C010:0515,C0615,INT41 op3 close core,"BL handle1..4, DS0040",AX0 or F900/FC00/FD00/FFxx; near RET,Flushes buffer; releases handle before metadata commit,ROM-SCOPED
+C06B7,C010:05B7,C06B7,INT41 op4 read core,BL handle; ES:DX buffer; CX request; DS0040,AX0 can return CX0 or short; near RET,Buffer copy; file position and count update,ROM-SCOPED
+C0875,C010:0775,C0875,Read count/EOF clamp helper,SI record; CX candidate count; DS0040,CX clipped to remaining bytes; near RET,"Updates offset, remaining count, total",ROM-SCOPED
+C08B1,C010:07B1,C08B1,INT41 op5 write core,BL handle; ES:DX source; CX request; DS0040,AX0 with zero/partial CX on space exhaustion,FAT allocation; buffered/direct output; dirty flags,ROM-SCOPED
+C0A96,C010:0996,C0A96,Write length/count update helper,SI record; CX accepted amount,near RET; state updated,"File offset, length, dirty metadata",ROM-SCOPED
+C0F85,C010:0E85,C0F85,Allocate one of four handle records,DS0040,AL handle1..4 and SI record; exhausted ALFF and SI0; near RET,Sets record in-use flag,ROM-SCOPED
+C0FA6,C010:0EA6,C0FA6,Release handle flag helper,AL handle; DS0040,near RET,Clears record+46,ROM-SCOPED
+C0FB4,C010:0EB4,C0FB4,Handle number to record pointer,AL1..4; DS0040,SI record offset; near RET,AX/SI address arithmetic,ROM-SCOPED
+C1206,C010:1106,C1206,Directory/FAT metadata commit wrapper,SI native handle record; DS0040,AH/CF from subcalls; near RET,Directory32-byte record update then FAT flush,ROM-SCOPED
+C1229,C010:1129,C1229,Cluster-aware sector read,AL sector count; ES:BX buffer; SI handle; DS0040,AL processed sectors; AH/CF status; near RET,FAT traversal and disk reads,ROM-SCOPED
+C1316,C010:1216,C1316,Cluster-aware sector write,AL sector count; ES:BX buffer; SI handle; DS0040,AHFF/CF0 on space condition; AL processed,Allocates/links FAT and issues writes,ROM-SCOPED
+C1588,C010:1488,C1588,Copy32-byte file record into directory buffer,SI record; AH directory entry index; DS0040,near RET; CF status from directory write,REP MOVSB32 then directory flush helper,ROM-SCOPED
+C1623,C010:1523,C1623,Flush FAT copies and directory cache,DS0040 BPB/cache fields,near RET; hardware result flags,Sector writes of FAT copies and directory helper,ROM-SCOPED
+C16BF,C010:15BF,C16BF,Find and reserve a free FAT12 cluster,DS0040,"AH0 and BX cluster, or AHFF with CF0",Marks selected entryFFF,ROM-SCOPED
+C16E8,C010:15E8,C16E8,Read FAT12 entry,DX cluster index; DS0040,BX low12-bit entry; near RET,Reads DS1E46 packed table,ROM-SCOPED
+C1705,C010:1605,C1705,Write FAT12 entry,DX cluster index; BX12-bit value; DS0040,near RET,Preserves neighboring nibble in FAT buffer,ROM-SCOPED
+C17C3,UNKNOWN,C17C3,INT43 LCD文本服务分发,AX operation; other args perop,IRET,入口STI；内部DS/ES0040；不是像素快照API,ROM-SCOPED
+C1836,C010:1736,C1836,clear_text_screen,native BIOS DS,C184C:ret,"uses cached character writer, not proven forced pixel erase",ROM-SCOPED
+C18E5,UNKNOWN,C18E5,缓存感知字符输出,BL char; DS0040,near RET,同字符可跳过硬件写,ROM-SCOPED
+C1921,UNKNOWN,C1921,保存文本屏幕,DS=ES=0040 via INT43,near RET,唯一320字节备份+位置,ROM-SCOPED
+C1934,UNKNOWN,C1934,恢复文本屏幕,DS=ES=0040 via INT43,falls into position getter then RET,经字符缓存恢复；不保证重画直写图形,ROM-SCOPED
+C1973,C010:1873,C1973,LCD_hardware_byte,native BIOS IO,C198D:ret,busy polling without local timeout,ROM-SCOPED
+C198E,C010:188E,C198E,inline_return_address_string,near return points at embedded NUL string,C1997:ret,"consumes inline bytes, changes caller continuation",ROM-SCOPED
+C19EF,C010:18EF,C19EF,INT46_output,"AL channel, AH mode per native wrappers",C1A0C:iret,port table based IO; no invented mutex semantics,ROM-SCOPED
+C1A3A,UNKNOWN,UNKNOWN,INT42 early default IRET,UNKNOWN,UNKNOWN,no work before phase02,ROM-SCOPED
+C1BD0,UNKNOWN,UNKNOWN,boot phase02 hardware vectors,UNKNOWN,UNKNOWN,writes IVT under CLI,ROM-SCOPED
+C1C37,C010:1B37,C1C37,INT40_dispatch,AH<=7 native selector,C1C80:retf   0x2,RETF2; BIOS segment049D differs from native049E,ROM-SCOPED
+C1C83,C010:1B83,C1C83,INT40_branch0_return,native service context,C1CFB:jmp    bx,POP return IP to BX then JMP BX; special near return,ROM-SCOPED
+C20F7,UNKNOWN,UNKNOWN,INT42 installed BIOS handler,UNKNOWN,UNKNOWN,049D state; hardware I/O; interrupt,ROM-SCOPED
+C215B,C010:205B,C215B,32-bit multiplication low32 leaf,register operands DX:AX and CX:BX,DX:AX low32 product; RETF,arithmetic only; SI saved; AX/DX/CX/Flags modified; BX unchanged,ROM-SCOPED
+C2422,C010:2322,C2422,sort_partition_recursive,ES:BX loaded from passed array; SI count; CA3A element width,in-place rearrangement; comparator AX signed ordering,UNKNOWN,ROM-SCOPED
+C26A8,C010:25A8,C26A8,sort_wrapper,BP+6/+8 array far ptr; +A count; +C size; +E/+10 comparator far ptr,No documented status; zero element size returns early,UNKNOWN,ROM-SCOPED
+C26D0,C010:25D0,C26D0,case_folded_string_compare,two far strings,signed comparison; ASCII a-z folded,UNKNOWN,ROM-SCOPED
+C4802,C473:00D2,C4802,main_UI_task,kernel launches table task7,C48B8:retf,initializers/utility then main router; stack context belongs to task7,ROM-SCOPED
+C48B9,UNKNOWN,C48B9,boot file matcher and SYS launch,[BP+6] mode/flag (semantics incomplete),RETF reachable on other branches,file matching and failure not closed,STATIC-CANDIDATE
+C4AC6,UNKNOWN,C4AC6,queue initialization batch,"ES=177A first, DS=049E; BX queue header, CX size",calls F77B:0651,reinitializing live queues destructive,ROM-SCOPED
+C4C1B,UNKNOWN,UNKNOWN,80186 PIC interrupt config writer,UNKNOWN,UNKNOWN,I/O ports FF3A FF3C,ROM-SCOPED
+C4C97,UNKNOWN,C4C97,重置共享字段描述列表,DS=049E,RETF,破坏既有字段列表/指针,ROM-SCOPED
+C4CBA,UNKNOWN,C4CBA,字段向前,shared field globals,RETF,非公开API; 依赖合法字段链,ROM-SCOPED
+C4CCE,UNKNOWN,C4CCE,字段向后,shared field globals,RETF,非公开API; 依赖合法字段链,ROM-SCOPED
+C4CF5,UNKNOWN,C4CF5,按字段序号选择,stack +6 index; DS=049E,RETF,修改全局字段游标,ROM-SCOPED
+C4E53,C4C9:01C3,C4E53,field_navigation_actions,direction encoded in action bits,mutates selected field,UNKNOWN,ROM-SCOPED
+C4EA6,UNKNOWN,C4EA6,装入当前字段属性,DS:490A far pointer,RETF,重置输入暂存与模式; 值指针DS48D0,ROM-SCOPED
+C4F19,UNKNOWN,C4F19,主/子页标识查游标槽,"stack +6 main,+8 sub low bytes",AX index or FFFF,64个有效条目不是64个全系统页面,ROM-SCOPED
+C4F54,UNKNOWN,C4F54,音符相关字段焦点转换,current globals; local args see listing,AX action flags,按配置调整焦点; 不是通用Pad身份接口,ROM-SCOPED
+C4FDB,C4C9:034B,C4FDB,共享字段编辑与页面输入循环,"+6 mode word, low byte tested in reviewed branches; DS=049E",AX=key/action; 0 may be consumed or redraw; RETF,"Singleton field bindings, cursor, HELP, soft keys, input",ROM-SCOPED
+C5393,UNKNOWN,C5393,提交暂存字段输入,current field and shared pending buffer,"AX action flags,0 when no pending",解析/回调/写参/绘制; 不是纯查询,ROM-SCOPED
+C5564,C4C9:08D4,C5564,prepare_text_edit,bound far ptr/native scratch,C55FF:retf,48D8=1 only for type1; input routing changes,ROM-SCOPED
+C5757,C4C9:0AC7,C5757,单字段刷新,+6 field index low byte (CBW); DS=049E,RETF; no verified status,34B local frame; selects field and reads singleton field bindings,ROM-SCOPED
+C58B3,C4C9:0C23,C58B3,change_numeric_field_bounds,field index and new bounds; see listing,no stable API status,UNKNOWN,ROM-SCOPED
+C5906,C4C9:0C76,C5906,replace_numeric_field_converter,BP+6 field index; +8/+A replacement far callback,no general success/error contract,UNKNOWN,ROM-SCOPED
+C594B,UNKNOWN,C594B,HELP删除提示页绘制,DS=049E,RETF,清屏+显示固定删除说明,ROM-SCOPED
+C5B9B,C598:021B,C5B9B,两字节图形掩码更新及差异写LCD,+6/+8 buffer far;+A bit offset;+C pattern lo;+E width;+10 defer lo,AX=DS:031E shared count; RETF,2-byte read/write plus optional LCD I/O; DS/BP/SI restored,ROM-SCOPED
+C5C8E,UNKNOWN,C5C8E,LCD port write candidate,port B0 B4 B6,UNKNOWN,do not call as stable display API,STATIC-CANDIDATE
+C5D88,C5D8:0008,C5D88,clear text display,none,AX not specified; RETF,LCD state and text shadow; single backup only,ROM-SCOPED
+C5DA4,C5D8:0024,C5DA4,set text cursor,[BP+6] row lowbyte; [BP+8] column lowbyte,unspecified; RETF,LCD state and text shadow; single backup only,ROM-SCOPED
+C5DCD,C5D8:004D,C5DCD,save character screen,none,unspecified; RETF,LCD state and text shadow; single backup only,ROM-SCOPED
+C5DD3,C5D8:0053,C5DD3,restore character screen,none,AX position from underlying service observed; RETF,LCD state and text shadow; single backup only,ROM-SCOPED
+C5DD9,C5D8:0059,C5DD9,output NUL text,[BP+6/+8] far string,unspecified; RETF,LCD state and text shadow; single backup only,ROM-SCOPED
+C5E33,C5E3:0003,C5E33,INT46寄存器包装,+6低byte→AH；+8低byte→AL,INT46返回,软件中断,ROM-SCOPED
+C641C,C63D:004C,C641C,MIDI事件过滤默认值,无栈参数；DS049E与初始化工作区,RETF；写Pass/threshold/velocity默认，非只读服务,See Stage21 contract; not a public API,ROM-SCOPED
+C67AC,C67A:000C,C67AC,Due voice-timer worker,Native DS set049E; AAA3 elapsed; AAA5 slots untilFFFF,RETF; ABI/task registration not complete,Clears expired entries; invokes hardware callback; updates nearest deadline,ROM-SCOPED
+C6830,C683:0000,C6830,text_key_handler,field mode and event,C685F:retf;C687D:retf;C6A14:retf,MAIN leaves scratch uncommitted; ENTER commit; mode-specific EDIT/case handling,ROM-SCOPED
+C6B3B,C6B3:000B,C6B3B,"字段类型8事件类别输入 [Stage21 correction: event category, NOT Sequence ID]",BP+6逻辑键；global48D0:48D2有效event byte,8000h修改动作或其他原生动作；不是Sequence编号,See Stage21 contract; not a public API,ROM-SCOPED
+C712B,C712:000B,C712B,枚举字段输入,键码、共享字段当前记录,动作字；8000不代表无副作用,UNKNOWN,ROM-SCOPED
+C72D5,UNKNOWN,C72D5,数值字段按键处理,stack code and flags; current field; A8E9 count,AX action flags or forwarded code,离开键可丢弃暂存数字; +/-先提交,ROM-SCOPED
+C74E2,UNKNOWN,C74E2,数值字段约束/回调/写回,stack +6 value; current field,AX semantic return UNKNOWN,限值、回调、LCD、dirty；非纯内存写,ROM-SCOPED
+C7624,UNKNOWN,C7624,读取当前字段绑定值,current descriptor and bound far pointer,AX byte/word value with optional69A0 adjustment,读取原值，不是解析待输入文本,ROM-SCOPED
+C7667,C766:0007,C7667,text_field_constructor,far bound string and display arguments,appends type1 record,far文本绑定、宽度、坐标与格式参数; 构造类型1记录；借用数据指针；不创造独立事务,ROM-SCOPED
+C7731,UNKNOWN,C7731,构建枚举字段描述,"stack label far,value far,options far,width",RETF,14字节记录；可持有调用者栈指针,ROM-SCOPED
+C7826,C766:01C6,C7826,19字节字段记录，保存转换回调并可当场调用,10 words including far callback/value and limits; see map,RETF; callers clear 20B,19B field record; constructor can invoke callback,ROM-SCOPED
+C791C,C766:02BC,C791C,以空转换回调调用数值字段构造器,8 words; value/label/range/options; see map,RETF; callers clear 16B,Forwards to C7826 with null callback,ROM-SCOPED
+C7946,C766:02E6,C7946,sound_selector_constructor,bound selector pointer and display arguments,appends type3 record,UNKNOWN,ROM-SCOPED
+C79DB,C766:037B,C79DB,"字段类型8事件类别构造 [Stage21 correction: event category, NOT Sequence ID]",bound selector pointer and display arguments,appends type8 record,UNKNOWN,ROM-SCOPED
+C7AA5,C766:0445,C7AA5,time_field_constructor,bound 32-bit position and display arguments,appends type5 record,UNKNOWN,ROM-SCOPED
+C7B63,C766:0503,C7B63,skip_marker_constructor,position arguments,appends type7 record,UNKNOWN,ROM-SCOPED
+C7CA2,C7CA:0002,C7CA2,diagnostic code to category/number dispatcher,[BP+6] signed code; -52 path reviewed,"normal return, no recovery-success contract",calls modal output/wait helper; native UI state; BP/SI/DI direct-body saves; full display callee ABI UNKNOWN,ROM-SCOPED
+C7E33,C7CA:0193,C7E33,native modal diagnostic display/wait,[BP+6/+8/+A] category/number/extra as dispatched; only-52 path reviewed,RETF after native wait; no transactional status,"sets DS6892, renders, waits, may prepend4D, clears6892; BP/SI/DI body saves; transitively unknown",ROM-SCOPED
+C7EAF,C7CA:020F,C7EAF,native diagnostic acknowledgement loop,native DS; no explicit args,AX4D or78 observed;4D requeued; RETF,ordinary key queue consumed and requeued; BP saved; callee ABI UNKNOWN,ROM-SCOPED
+C7FD5,C7FD:0005,C7FD5,Song Mode page,native foreground; global Song/Sequence context; shared field engine,page event AX; restores saved AA4F; does not itself universally clear 556F,See Stage22 contracts; not a public API,ROM-SCOPED
+C889B,C7FD:08CB,C889B,Song step display/rebinding helper,two words: current Sequence and repeat-like argument; native globals,RETF; display/global side effects,See Stage22 contracts; not a public API,ROM-SCOPED
+C8932,C7FD:0962,C8932,bounded search for Song first zero-repeat slot,[BP+6] zero-based Song index 0..19,AX=first zero-repeat position+1; at most250; no explicit Song-index validation,See Stage22 contracts; not a public API,ROM-SCOPED
+C898B,C7FD:09BB,C898B,copy Song five-byte time field into shared edit state,[BP+6] zero-based Song index; DS=049E,writes C42A..C42E; RETF,See Stage22 contracts; not a public API,ROM-SCOPED
+C89C1,C7FD:09F1,C89C1,write Song five-byte time field and current sync state,[BP+6] zero-based Song index; shared C42A..C42E,writes Song time and5802..5806; calls conversion helpers; no atomic status,See Stage22 contracts; not a public API,ROM-SCOPED
+C8A75,C7FD:0AA5,C8A75,Song selected-step location update,"native 7A0A,5571,5573,5D8A context",conditional locate call or local position state; RETF,See Stage22 contracts; not a public API,ROM-SCOPED
+C8AAB,C7FD:0ADB,C8AAB,display Song name,[BP+6] one-based Song number; coordinates words,temporary name buffer on stack; calls name getter/display,See Stage22 contracts; not a public API,ROM-SCOPED
+C8AEA,C7FD:0B1A,C8AEA,Insert/Delete Song Step page,current Song in5573; current step in7A0A; native field engine,78 inserts;7A deletes;75 enters Delete Song; others return event,See Stage22 contracts; not a public API,ROM-SCOPED
+C8D32,C7FD:0D62,C8D32,Delete Song page,5573 directly bound to selector1..20; native foreground,78 mutates Song metadata;79 enters Delete All; others return event; bad five-byte clear address,See Stage22 contracts; not a public API,ROM-SCOPED
+C8EC8,C7FD:0EF8,C8EC8,Delete All Songs page,"native shared state, first softkey confirmation78",clears Song tables and names; returns main-page request; no Sequence deletion in destructive body,See Stage22 contracts; not a public API,ROM-SCOPED
+C8F58,C7FD:0F88,C8F58,Convert Song to Sequence page,local sourceSong1..20 and targetSequence1..99,only78 calls converter; errors displayed then page request; not converter status,See Stage22 contracts; not a public API,ROM-SCOPED
+CA4A7,UNKNOWN,UNKNOWN,DISK主菜单；本轮只列结构路径,UNKNOWN,UNKNOWN,选定分支CA52B设1，CA544设0; 不是每条返回必经1；只核对子调用后的0配对,ROM-SCOPED
+CA6D7,CA4A:0237,CA6D7,sort_compare_far_strings,two far pointers to far-pointer elements,AX signed byte-string ordering,UNKNOWN,ROM-SCOPED
+CA852,CA4A:03B2,CA852,large_frame_page,native page family CA4A:7,CA904:retf;CABA0:retf;CAC12:retf;CAB3A:retf,6130 local bytes; no stack peak/safe headroom claim,ROM-SCOPED
+CAC33,CA4A:0793,CAC33,设置文件加载确认页,"BP+6 offset,+8 seg原生所选设置文件字符串/记录；前台共享字段和LCD",非78h请求可返回；确认后的错误可在界面处理后返回0，不等于加载成功,See Stage21 contract; not a public API,ROM-SCOPED
+CBF77,UNKNOWN,UNKNOWN,Edit Sequence主菜单,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+CC036,CBF7:00C6,CC036,View/Change Time Signature主页面,调用历史拍号显示、Soft Key3进入改拍号；SI页位置,只返回页面请求；不标示拍号写入成功,改变当前视图页子码、可能触发上下文读取,ROM-SCOPED
+CC0F6,CBF7:0186,CC0F6,历史拍号行展示辅助,输入小节索引；读取当前序列拍号记录,不宜当纯查询API,内部位置/显示副作用与单页栈局部,ROM-SCOPED
+CC231,CBF7:02C1,CC231,Insert Blank Bars页面,选择Sequence、数量、分子/分母/插入点；Soft Key1确认,错误界面/MAIN返回；两分支并非同一失败合同,空序列初始化ED0CF或已有序列EF5A1；开关全局参数,ROM-SCOPED
+CC4AD,CBF7:053D,CC4AD,Delete Bars页面,首末小节；Soft Key1确认；可能二次确认,返回页面请求，不保证全操作回滚,整首删除走EC38F/ED8F1，局部删除走ED83F,ROM-SCOPED
+CC698,CBF7:0728,CC698,Copy Bars页面,源和目标序列、小节范围、重复数、目标开始；Soft Key1确认,负状态提示，不代表部分写入恢复,调用EC91E，目标预检；可能跨Sequence改写,ROM-SCOPED
+CC93D,CBF7:09CD,CC93D,Copy Events页面,共享68A3..68BD、5145及栈选择表,页面请求；中间−3可能只是目标时长不足,确认前可切换Sequence，使用警告弹窗；确认后复制,ROM-SCOPED
+CCF5C,CBF7:0FEC,CCF5C,Shift Timing页面,C432方向、C433幅度、原生时间范围及音符选择,非负返回不代表逐事件写入被验证,确认后临时复制/擦除/回填；负错误显示并重开,ROM-SCOPED
+CD257,CBF7:12E7,CD257,Edit Note Data子菜单,原生菜单/共享状态,子页请求,分派Velocity/Assignment/Variation,ROM-SCOPED
+CD304,CBF7:1394,CD304,Change Time Signature参数/确认页,字段选小节/分子/分母枚举；Soft Key1确认,页面返回值不能独立证明拍号持久化,使用共享Sequence上下文；调用F308:0003,ROM-SCOPED
+CD4B0,CBF7:1540,CD4B0,获取选择小节的拍号记录索引,页面bp+6小节索引,并非保证独立的拍号getter,读取显示和当前记录,ROM-SCOPED
+CD4FF,CBF7:158F,CD4FF,Velocity/Duration页面,5146目标、5147运算、5148值；栈音符选择表,调用worker后直接MAIN请求,确认前可切换编辑对象；确认后直接重写,ROM-SCOPED
+CD83E,CBF7:18CE,CD83E,Edit Note Number Assignment页面,源/目标音符、当前Sequence/内部轨号,worker后返回页面请求,只在确认分支重写；正常前提为Drums轨,ROM-SCOPED
+CDB4A,CBF7:1BDA,CDB4A,context_bound_numeric_page,C437 context and shared field engine,CDE92 local return after CDE85 null-context setter,UNKNOWN,ROM-SCOPED
+CE079,CBF7:2109,CE079,小节范围页面辅助,共享字段位置/范围,用于Delete/Copy，非纯校验,更新共享值,ROM-SCOPED
+CE0C4,CBF7:2154,CE0C4,原生时间范围钳位,当前Sequence长度、68BB..68BD/68B7..68B9,无通用成功状态,可把End设为Start，允许相等,ROM-SCOPED
+CE160,UNKNOWN,CE160,原生EditSound页面,native page context; DS=049E,AX forwarded page request,704字节局部栈;字段栈指针;退出删除TEMP；仅有界关键窗口复核,ROM-SCOPED
+CF6E9,CE16:1589,CF6E9,Zone copy to TEMP or New SND,[BP+6] source ID low byte; +8/+A start32; +C/+E end32; +10 mode 0/1; DS049E,AX=0 success; negative signed low-byte allocator code; RETF; caller pops12,Deletes reserved TEMP first; allocates and may compact; LCD; name counter; rebuilds block table,ROM-SCOPED
+CFD72,CE16:1C12,CFD72,Reverse Sound region in place,[BP+6] ID low signed byte; +8/+A start32; +C/+E end32; nativeDS,RETF; no stable status contract recovered,Both channel planes when stereo; four E1F22 transfers per block; LCD; DS6164/6484 scratch,ROM-SCOPED
+CFF70,CE16:1E10,CFF70,Reverse selected shared scratch words,+6/+8 count32; +A selector low byte; DS6164+selector*800,RETF; no explicit status,In-place word swaps; ES used,ROM-SCOPED
+D0005,CE16:1EA5,D0005,Silence Sound region,+6 ID; +8 channel mode; +A/+C start32; +E/+10 end32,RETF; no stable status,"Zeroes DS6164..67A4, hardware transfer; channel mode0 both/2 right/other left for stereo",ROM-SCOPED
+D015C,CE16:1FFC,D015C,Delete half-open Sound interval,+6 ID low byte; +8/+A start32; +C/+E end32,RETF; no stable success status,Overlapping sample moves; changes length and Soft fields; rebuilds allocator; LCD,ROM-SCOPED
+D03DA,CE16:227A,D03DA,Display time tuple to sample count,"[BP+6/+8] far tuple of three words: fine sample, milliseconds, seconds",DX:AX = fine +40*ms+40000*seconds for valid native fields; RETF,Arithmetic reads caller tuple,ROM-SCOPED
+D0580,CE16:2420,D0580,sort_compare_sound_ids,two far pointers to byte Sound ID elements,AX comparison delegated to C26D0,UNKNOWN,ROM-SCOPED
+D08AE,CE16:274E,D08AE,声音重命名/复制/删除选音模式配对,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+D124E,CE16:30EE,D124E,Audio Trigger设置页,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+D28D4,D28D:0004,D28D4,Erase事件范围页面,5131擦除模式、5132事件类别、栈选择范围,调用擦除后设置MAIN请求，不校验worker AX,确认前可切换选定Sequence；多软键另进子页,ROM-SCOPED
+D37A5,D37A:0005,D37A5,前台读取并处理全局事件,+6 full word filter; DS=049E,AX next routed event unequal to filter; RETF,"Consumes queues, updates A8E9, invokes EB517 side effects",ROM-SCOPED
+D37E3,D37E:0003,D37E3,原生大范围初始化中的移调重置,主初始化调用环境,RETF,699C=0及很多系统状态初始化,ROM-SCOPED
+D38F8,D37E:0118,D38F8,设置应用与同步重配置,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+D3CAD,D3A3:027D,D3CAD,field_converter_mutating_page,native mode DS:6BBB,two post-construction callback setters,UNKNOWN,ROM-SCOPED
+D54F0,D408:1470,D54F0,sort_compare_name_pointers,two far pointers to pointer elements,AX comparison delegated to C26D0,UNKNOWN,ROM-SCOPED
+D5D62,D592:0442,D5D62,ALL file dispatch/preflight,文件名far pointer；先读6字节分类型,页面请求或错误处理后的请求,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+D64AA,D592:0B8A,D64AA,ALL confirmation and result page,+6/+8=文件名；共享字段/LCD环境,页面请求或0，不等于完整装载成功,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+D6656,D665:0006,D6656,PGM load page and single-program import,"Filename far +6/+8; +A byte 0=interactive, otherwise 1-based target; DS049E","AX is page request or 0 after some handled failures, not success boolean",Live target selection/name edits; optional global sound clear; exact read directly into Program; errors and modal UI,ROM-SCOPED
+D6B77,D665:0527,D6B77,APS load page and bulk import,"Filename far +6/+8; +A byte 0=confirm UI, nonzero bypass; DS049E",AX0 on normal completion and after negative dependency cleanup; other branches page requests,Sound metadata reset before open; 316B global block and 8 Program bodies overwritten; no original snapshot,ROM-SCOPED
+D6FD6,D665:0986,D6FD6,Dependent SND load loop,+6 mode 0=PGM/1=APS; +8/+A 128-byte need bitmap; +C/+E 128x17 names,0 complete or all skipped; 1..3 SND errors negated; >3 and other negative propagate,"May delete existing same-name sound, alter other Programs, ask for retry/skip; no batch rollback",ROM-SCOPED
+D71F5,D665:0BA5,D71F5,Missing dependent file modal,+6/+8 filename far; DS049E,AX event; device-state branch turns78 into79,Uses singleton text backup and filtered wait that clears ordinary key queue,ROM-SCOPED
+D72BA,D665:0C6A,D72BA,Retarget sound references in other Programs,+6 old Sound ID; +8 new Sound ID; active Program excluded,RETF; no explicit success status,"Temporarily selects 7 other Programs, changes matching references, restores selected index",ROM-SCOPED
+D7472,D747:0002,D7472,Edit Loop settings page / begin-keep-discard dispatcher,native DS=049E; shared loop state; no explicit stack arguments observed,"AX page request, usually 004D after action; calls C7CA2 diagnostic",UI/modal work; invokes EFF90/F0177/F02ED,ROM-SCOPED
+D763F,D763:000F,D763F,default page4D handler (prefix only),UNKNOWN,full return paths UNKNOWN,field/page construction; strings Seq/Trk,STATIC-CANDIDATE
+D82B7,D763:0C87,D82B7,MAIN track selection mapping helper,[BP+6] display Track; valid main context and fields,5809 display Track ->5DCC table->580B internal Track; also other UI/state calls,See Stage22 contracts; not a public API,ROM-SCOPED
+D8883,UNKNOWN,D8883,主页面请求/返回循环,stack request; DS=049E,handler AX requests next page; outer exit branch,主子页状态及EditLoop限制,ROM-SCOPED
+D8B1B,UNKNOWN,UNKNOWN,MIDI主菜单；本轮只列结构路径,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+D8C2B,D8B1:011B,D8C2B,Pad到Note映射页,无显式用户参数；原生DS049E、当前Program和共享字段区有效；Pad/Note局部变量,AX为未消费逻辑事件；字段修改与E82D8已可能生效，无整页回滚,See Stage21 contract; not a public API,ROM-SCOPED
+D8DD5,D8B1:02C5,D8DD5,MIDI路由页,无显式用户参数；原生DS049E、前台任务、字段和LCD就绪,AX返回非零逻辑事件；Local/SoftThru等字段已直接改变,See Stage21 contract; not a public API,ROM-SCOPED
+D8EC6,D8B1:03B6,D8EC6,接收通道ALL显示助手,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+D8EE6,D8B1:03D6,D8EE6,MIDI输入过滤页,无显式用户参数；C4CA类别0..137、过滤表及当前音量合法,AX返回页面事件；50h刷新、0继续；不是修改成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+D911F,D8B1:060F,D911F,最小变化显示与限制,BP+6事件类别word，BP+8暂存MinChange word；原生显示环境,AX=DI处理后的值；无效/不可显示类别分支清为0；有LCD副作用,See Stage21 contract; not a public API,ROM-SCOPED
+D9178,UNKNOWN,UNKNOWN,DRUM MIX家族；本轮只列结构路径,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+D920F,D917:009F,D920F,Stereo out mixer图形页,父页活栈图形缓冲；共享状态,AX=离页请求；先调用D9575,UNKNOWN,ROM-SCOPED
+D9545,D917:03D5,D9545,清LCD图形内存窗口,依赖LCD寄存器协议,写1920个零；不清CPU图形缓冲,UNKNOWN,ROM-SCOPED
+D9575,D917:0405,D9575,混音图形切回文字环境,调用D9545与DA15B,LCD寄存器配置、文字初始化、6B2C=0,UNKNOWN,ROM-SCOPED
+D95FC,D917:048C,D95FC,构建立体声混音图形,父页绑定缓冲、Bank/栏/属性/全选状态,1920B CPU缓冲重建；非可重入,UNKNOWN,ROM-SCOPED
+D97FA,D917:068A,D97FA,构建Indiv/Echo混音图形,父页绑定缓冲、Bank/栏/属性/全选状态,1920B CPU缓冲重建；非可重入,UNKNOWN,ROM-SCOPED
+D9CA3,D917:0B33,D9CA3,Stereo音量/声像减量,Pad栏+Bank，属性，A8E9次数,原对象即时写回；0..100限值,UNKNOWN,ROM-SCOPED
+D9D43,D917:0BD3,D9D43,Stereo音量/声像增量,Pad栏+Bank，属性，A8E9次数,原对象即时写回；0..100限值,UNKNOWN,ROM-SCOPED
+D9E18,D917:0CA8,D9E18,立体声混音加减调度,键码/属性/Pad栏/全选，现有页面调用约定,已写对象；等待后台位图清零，无本地超时,UNKNOWN,ROM-SCOPED
+D9EA5,D917:0D35,D9EA5,Echo音量/输出指派减量,Pad栏+Bank，属性，A8E9次数,原对象即时写回；音量0..100、指派0..8,UNKNOWN,ROM-SCOPED
+D9F3F,D917:0DCF,D9F3F,Echo音量/输出指派增量,Pad栏+Bank，属性，A8E9次数,原对象即时写回；音量0..100、指派0..8,UNKNOWN,ROM-SCOPED
+DA00E,D917:0E9E,DA00E,Indiv/Echo加减调度,键码/属性/Pad栏/全选，现有页面调用约定,已写对象；部分分支等待后台位图,UNKNOWN,ROM-SCOPED
+DA0CA,D917:0F5A,DA0CA,从图形缓冲全量写LCD,DS:C4CE:C4D0指向1920B；不是参数化绘图API,逐字节位序翻转后写LCD；没有范围或超时检查,UNKNOWN,ROM-SCOPED
+DA121,D917:0FB1,DA121,进入图形模式并全量显示,DS:C4CE:C4D0有效；1920B可读,6B2C=1；配置控制器再调用DA0CA,UNKNOWN,ROM-SCOPED
+DA15B,UNKNOWN,DA15B,LCD control/data write candidate,"[BP+6],[BP+8] observed",UNKNOWN,full ABI unknown,STATIC-CANDIDATE
+DA1A9,D917:1039,DA1A9,Indiv/Echo图形页,父页活栈图形缓冲；共享状态,AX=离页请求；先调用D9575,UNKNOWN,ROM-SCOPED
+DA473,D917:1303,DA473,All mix data文本页,原生共享字段、当前Note、来源选择器,RETF DA9B7；DX转AX；没有事务回滚,UNKNOWN,ROM-SCOPED
+DAA00,D917:1890,DAA00,Set Mix Data For All Notes批量页,局部默认值；来源由每次getter重新选取,确认后清键返回0，父页重建；其他非零事件上返,UNKNOWN,ROM-SCOPED
+DACE7,D917:1B77,DACE7,Mixer Source Select设置页,绑定DS:BDD9/BDDA/BDDC,非零逻辑事件返回；无快照或回滚,UNKNOWN,ROM-SCOPED
+DB300,DADA:0560,DB300,Generate unused SOUND/ZONE name,[BP+6/+8] output far; +A mode 0/1; DS049E,Last lookup AX / bounded search; no general success contract; RETF,Writes output; advances DS513B on collisions; wraps above999,ROM-SCOPED
+DB368,DADA:05C8,DB368,Format SOUND/ZONE prefix plus three-digit index,[BP+6/+8] output far; +A number; +C mode0/1,RETF; no status contract,Writes caller buffer; appends native 9-byte suffix from DS304C,ROM-SCOPED
+DB40E,DADA:066E,DB40E,采样页状态条更新,共享原生状态,A8F8非零时可抑制更新；不能借作Shift,UNKNOWN,ROM-SCOPED
+DB8FF,UNKNOWN,DB8FF,Sounds子页菜单与分发,DSAA1A; native main4C,AX returned page request,6调用CE160,ROM-SCOPED
+DB9FB,DB8F:010B,DB9FB,选择Program/分配声音页,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DC2BE,DB8F:09CE,DC2BE,包络/力度/音高页,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DC7DD,DB8F:0EED,DC7DD,复制/初始化子菜单,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DC882,DB8F:0F92,DC882,复制一个Note的Program数据,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DCC3E,DB8F:134E,DCC3E,复制整个Program,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DCEE0,DB8F:15F0,DCEE0,初始化一个Program,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DD02C,DB8F:173C,DD02C,初始化全部Program确认页,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DD0AE,DB8F:17BE,DD0AE,活动Program选择及派生缓存更新,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+DD8A1,DD8A:0001,DD8A1,Save page parent dispatcher,Native fields/stack/globals,Page request or loop continuation,Post-write cleanup differs from restoring current Program; not a rollback wrapper,ROM-SCOPED
+DEA56,DEA5:0006,DEA56,Change Track Order page,"local Sequence,sourceTrack,beforeTrack; native shared main context",78 opens target then shifts5DCC mapping; non-confirm leaves local choices; normal body no explicit close,See Stage22 contracts; not a public API,ROM-SCOPED
+DEC4E,UNKNOWN,DEC4E,Step Edit page handler,native DS=049E; native page/task state,AX next-page code; RETF exits DECA3/DF0A0/DF10E,1512-byte local frame; exports SS pointer at DS:A8E2; native editor state,ROM-SCOPED
+DF159,UNKNOWN,DF159,"select event: merge pending, enumerate, remove selected from workset",[BP+6] display/event ordinal; globals DS:6164/67A4,AX UI return; RETF,mutates pending and global workset; renders UI,ROM-SCOPED
+DF26F,DEC4:062F,DF26F,step_edit_settings_subpage,native saved state; field list rebuilt,nonzero field result leaves; zero continues,UNKNOWN,ROM-SCOPED
+DF432,UNKNOWN,DF432,merge pending event into workset,"DS:67A4 length, DS:6164 event",no stable status; RETF,clears pending length after merge,ROM-SCOPED
+DF452,UNKNOWN,DF452,Step Edit exit/commit/restore helper,[BP+6] tick/beat word; +8 bar; +A preserve-note-cleanup flag,no stable status; RETF,merges; optional EA6AD; E8695 commit; seeks; clears active flag,ROM-SCOPED
+DF4A5,UNKNOWN,DF4A5,construct native event from template,[BP+6] type selector; +8/+A writable far destination,AX template length; RETF,copy template; set current track; mode-dependent note default,ROM-SCOPED
+DFBC0,DFBC:0000,DFBC0,Tempo父页,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+DFEC8,DFBC:0308,DFEC8,SyncIn开关显示,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+DFEF5,DFBC:0335,DFEF5,同步输入输出设置页,无普通参数；当前Tempo父页、原生DS049E与同步设置有效,AX为页面请求；模式/开关/时间参数可能已修改,See Stage21 contract; not a public API,ROM-SCOPED
+E09B7,DFBC:0DF7,E09B7,Generate SMPTE设置页,原生DS049E、共享时间C4F0等与帧率设置；前台非ISR,AX为离页请求；进入F6A98(0)，正常离页F6A98(1)，不是旧值恢复,See Stage21 contract; not a public API,ROM-SCOPED
+E0ADA,DFBC:0F1A,E0ADA,SMPTE生成运行会话,"BP+6 offset,+8 seg输入时间对象；读取其+1..+4到AA3C..AA3F；中断须可响应",RETF且无统一成功码；仅正常终止路径恢复向量和文字；可能等待不返回,See Stage21 contract; not a public API,ROM-SCOPED
+E0B8D,DFBC:0FCD,E0B8D,生成期间端口轮询,无栈参数；轮询端口122/120；只适用于原生生成会话环境,AX=1当有数据且读到40h，其他0；原始字节不命名实体按键,See Stage21 contract; not a public API,ROM-SCOPED
+E1005,E100:0005,E1005,Transpose页面,699C有符号偏移、6BC0显示轨、共享范围,普通事件离开；永久确认后清临时移调,实时全局写入与永久修改是两条路径,ROM-SCOPED
+E126F,E126:000F,E126F,Create named file wrapper,+6/+8 NUL-terminated filename far,RETF; native handle/status AX,Copies name to shared DSC523; INT41 op1 via E14EE,ROM-SCOPED
+E12B1,E126:0051,E12B1,Open named file wrapper,+6/+8 NUL-terminated filename far,RETF; native handle/status AX,Copies name to shared DSC523; INT41 op2,ROM-SCOPED
+E12F3,E126:0093,E12F3,Close file wrapper,+6 handle,RETF; native AX status,INT41 op3 via E14EE,ROM-SCOPED
+E1307,E126:00A7,E1307,INT41 option14 wrapper,+6 value,Underlying result,Passes value in BX via generic dispatcher; not a transaction lock,ROM-SCOPED
+E14D2,E14D:0002,E14D2,I/O prelude INT46 pair,No stack args; AH1 AL0 then AL1,RETF; no status contract,Two INT46 state operations,ROM-SCOPED
+E14DF,E14D:000F,E14DF,I/O epilogue INT46 pair,AH0 AL0 then AL1,RETF; explicitly saves/restores AX,Two INT46 operations,ROM-SCOPED
+E14EE,E14D:001E,E14EE,General native INT41 wrapper,"+6 operation; +8/+A/+C native params, branch-dependent",RETF; AX status; op4/5 short count=>F500,INT41; IO preludes; unconditional STI,ROM-SCOPED
+E156B,E14D:009B,E156B,Read exact byte count wrapper,+6/+8 destination far; +A handle; +C count16,RETF; AX0 only if INT41AX0 and CX==requested; else original error/F500,Writes buffer and advances file position,ROM-SCOPED
+E1596,E14D:00C6,E1596,Write exact byte count wrapper,+6/+8 source far; +A handle; +C count16,RETF; AX0 only if INT41AX0 and CX==requested; else original error/F500,Writes file and advances position,ROM-SCOPED
+E15C2,E15C:0002,E15C2,large block INT41 transfer,+6 op;+8/+A buffer far;+C handle low byte;+E/+10 len32,"AX error, or 0 for full/zero-CX exit; RETF",INT41 chunks <=F000h; rewrites stack copy of length and buffer pointer,ROM-SCOPED
+E17D6,E17D:0006,E17D6,voice allocator and native stop relationships,+6 mode; +8 ownnote; +A/+C additional stop-notes; +E excluded-slot lowbyte,AX chosen slot; RETF,"can stop voices before allocation; scansAA C5 data, globalC538..C53D",ROM-SCOPED
+E19B9,E19B:0009,E19B9,声音/Program初始化调用环境,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E1A3B,E19B:008B,E1A3B,Reset Sound descriptors and allocation metadata,DS049E; existing sample capacity query,RETF; no generic result contract,Clears 4608-byte Sound table and rebuilds extent metadata; does not wipe PCM bytes,ROM-SCOPED
+E1AA8,E19B:00F8,E1AA8,初始化全部Program及相关全局,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E1B5C,E19B:01AC,E1B5C,24字节Note参数默认值,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E1BD7,E19B:0227,E1BD7,4字节每音符辅助记录默认值,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E1BF2,E19B:0242,E1BF2,单Program初始化,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E1D00,E1D0:0000,E1D00,shared sound-event dispatcher,[BP+6/+8] internal eventfar,RETF paths; no stable value,noteoff/noteon/program/CC/sys-ex actions; event may mutate,ROM-SCOPED
+E1E08,E1D0:0108,E1E08,stop all matching note-owned voices,[BP+6] note word,RETF,scans16 owner slots; calls E41B2,ROM-SCOPED
+E1E30,E1E3:0000,E1E30,Move Sample RAM words with overlap direction selection,[BP+6/+8] source index32; +A/+C target index32; +E/+10 count32,RETF; no error/status contract; count0 early exit,All voice register prepare/reset; IO FF28 temporarily F1; writes sample words; decrements stack count,ROM-SCOPED
+E1F22,E1F2:0002,E1F22,CPU-buffer to/from Sample RAM raw16 transfer,"[BP+6/+8] CPU buffer far; +A/+C sample index32; +E count16; +10 direction (0 write, nonzero read)",RETF; no error contract; read data masked FFF0,Unconditionally resets global voice pitch; then hardware defaults; buffer segment does not carry; DF=0,ROM-SCOPED
+E1FC7,E1FC:0007,E1FC7,note-on / Program note mapping,[BP+6/+8] writable internal eventfar,RETF; no documented result,"Program note24B, layering/substitution; may alter event",ROM-SCOPED
+E2524,E1FC:0564,E2524,第一类每音符4B参数源选择,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E2588,E1FC:05C8,E2588,第二类每音符4B参数源选择,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E25EC,E1FC:062C,E25EC,Voice parameters: exact start pointer and duration/envelope construction,"24 argument bytes at caller; +6 owner-note,+8/+A eventfar,+C/+E note-recordfar; remaining incomplete",RETF paths,sound descriptor36B lookup; parameter calculations; calls voice commit,ROM-SCOPED
+E2D1F,E1FC:0D5F,E2D1F,Allocate/program voice and register two software deadlines,+6/+8 parameterfar; +A/+C secondaryfar; +E ownernote; +10/+12 stop-note candidates; +14 preferred/excluded; +16 flag (partial),RETF; no reliable public result,sync wrapper; allocate; ownerAB4F; DSP writes,ROM-SCOPED
+E2E98,E1FC:0ED8,E2E98,16声部停止遍历,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+E2EAC,E1FC:0EEC,E2EAC,按Program分层规则解析界面选中Note,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E2F87,E2F8:0007,E2F87,混音自动化事件应用,[BP+6]Pad索引，[+8]类别，[+A]值,先写对象再按当前页决定显示更新,UNKNOWN,ROM-SCOPED
+E306B,E2F8:00EB,E306B,同Note多个Pad的显示缓存更新,far缓存、原Pad、值,原生映射有效性前提；不是物理Pad身份保留,UNKNOWN,ROM-SCOPED
+E30AE,E30A:000E,E30AE,Reset all16 envelope target/level/pitch registers,No args,"RETF; AX=0030 CX=0 incidentally, not status",Writes50..5F=FFFF;40..4F=0;20..2F=1000; short CLI section,ROM-SCOPED
+E30E2,E30E:0002,E30E2,Destructive Sample RAM capacity probe,Native cold-context expected; DS049E,Sets AA98 0/1; RETF,Writes sentinel samples at FFFFF/7FFFF and uses raw transfer,ROM-SCOPED
+E3153,E30E:0073,E3153,Capacity from cached flag,No args; DS:AA98,DX:AX=(signextended AA98 +1)<<19; RETF,Reads global flag,ROM-SCOPED
+E3161,E30E:0081,E3161,Sum free Sample RAM extents,No args; native DS,DX:AX sum stateFF lengths; RETF,Reads128 metadata entries,ROM-SCOPED
+E31A4,E30E:00C4,E31A4,Sum allocated Sample RAM extents,No args; native DS,DX:AX sum state01 lengths; RETF,Reads128 metadata entries,ROM-SCOPED
+E31E7,E30E:0107,E31E7,Exact-size first-fit Sample RAM allocation,[BP+6/+8] requested samplewords32; +A owner ID byte,AX metadata index>=0 or -2; RETF,Splits a free extent; writes owner/state/length,ROM-SCOPED
+E32CE,E30E:01EE,E32CE,Compaction and Sample RAM allocation fallback,[BP+6] owner byte; +8/+A requested samplewords32,Index / -2 branches; exhausted tail AX0; conditional native invariants unresolved,Sorts/merges extents; moves live sample storage; rewrites owners descriptor sample bases,ROM-SCOPED
+E3531,E30E:0451,E3531,Create Sound before post-allocation minimum441 clamp,[BP+6/+8] NUL-terminated name far; +A/+C per-channel N32; +E stereo0/1,AX Sound ID0..127; -1 name exists; -2 allocation failure; -3 no descriptor; RETF,Allocates; may compact other sounds; resets fields; writes AB49/4B,ROM-SCOPED
+E36DE,E30E:05FE,E36DE,Reset Sound playback fields,[BP+6] sound ID; native DS,RETF; no status,"Sets +11=100,+12=0,+14=0,+18=length-1",ROM-SCOPED
+E371D,E30E:063D,E371D,Find first unused Sound descriptor,No args; native DS,AX first name[0]==0 index or -1; RETF,Reads name first byte,ROM-SCOPED
+E373B,E30E:065B,E373B,Count free Sound descriptors,No args; native DS,AX number of name[0]==0 slots; RETF,Reads descriptor slots,ROM-SCOPED
+E3757,E30E:0677,E3757,Rebuild entire Sample RAM extent table from Sounds,No args; native DS,RETF; no reliable status,Resets128 table entries; inserts occupied extents and gaps; sorts,ROM-SCOPED
+E39B9,E30E:08D9,E39B9,Delete Sound or drop one stereo channel,"[BP+6] id; +8 mode0=whole,1=first,2=second channel; +A scrub flag1",AX0 normal / -4 invalid-empty slot; RETF,Marks descriptor/extent free or adjusts planar-channel base; coalesces metadata; rebuild; optional Program cleanup,ROM-SCOPED
+E3B24,E30E:0A44,E3B24,Clear Program references to unused Sounds,No explicit args used; native DS,RETF; no status,Iterates8 Programs and note35..97 records; sets invalid Sound refFF; temporarily changes active Program,ROM-SCOPED
+E3B95,E30E:0AB5,E3B95,Find Sound by fixed16-byte padded name,[BP+6/+8] NUL name far; DS049E,AX matching0..127 / -4 not found; RETF,Reads128 names; local17-byte pad buffer,ROM-SCOPED
+E3C1A,E30E:0B3A,E3C1A,Clamp Sound start/end to length,+6 word Sound ID,RETF; no status,"If endpoint>L, sets endpoint=L independently",ROM-SCOPED
+E3D59,E30E:0C79,E3D59,Sort128 extent records by sample start,No args; native DS,RETF; no status,Bubble-sort swaps10-byte records by unsigned32 start,ROM-SCOPED
+E3E34,E30E:0D54,E3E34,Coalesce adjacent free extent metadata,[BP+6/+8] freed start; +A/+C freed end; +E metadata index,RETF; early exits after neighbor merge; no status,Merges free lengths and removes record via E3F1A,ROM-SCOPED
+E3F1A,E30E:0E3A,E3F1A,Remove extent-table entry and shift metadata,[BP+6] metadata index; native DS,RETF; no status,Copies following10-byte entries until unused sentinel; clears last entry,ROM-SCOPED
+E3F97,E30E:0EB7,E3F97,Pad NUL string with spaces to fixed width,[BP+6/+8] mutable buffer far; +A width,DX:AX same buffer far; RETF,Pads with spaces and trailingNUL,ROM-SCOPED
+E3FFE,E3FF:000E,E3FFE,Program voice start/rate/envelope registers,+6/+8 parameterfar; +A secondary voice lowbyte; +C flag lowbyte,RETF; originalDS/SI/DI/BP restored locally,writesI/O0 and2; not raw PCM buffer API,ROM-SCOPED
+E40CE,E3FF:00DE,E40CE,voice synchronization acquire candidate,DX forced1 then runtimeF803F,RETF; runtime result not handled here,may block/yield; locking semantics not closed,STATIC-CANDIDATE
+E40D7,E3FF:00E7,E40D7,voice synchronization release candidate,DX forced1 then runtimeF807D,RETF,runtime ownership and wait-state changes,STATIC-CANDIDATE
+E40E0,E40E:0000,E40E0,Set pitch registers20..2F to zero,No args,RETF; AX0030/CX0 incidental,16 hardware control writes; no snapshots,ROM-SCOPED
+E4102,E410:0002,E4102,Voice timer expiry callback,BX byte index 0..62 even; DS049E,RETF,First16 entries set envelope target/rate; second16 stop voice,ROM-SCOPED
+E414A,E414:000A,E414A,Voice timer countdown tick helper,DS049E AAA1 signed-positive countdown,RETF,Decrements counter; posts task via F7B3C,ROM-SCOPED
+E4161,E414:0021,E4161,Schedule native voice deadline,Stack +6 slot index; +8 count; DS049E,RETF,Updates AAA5 array and AAA1/AAA3 under PUSHF CLI POPF,ROM-SCOPED
+E41B2,E41B:0002,E41B2,stop individual voice and clear metadata,+6 slot word; caller enforces 0..15; DS=049E,RETF; no status,DSP send/stereo=0; Note FF; two timers cleared; BP restored,ROM-SCOPED
+E41E8,E41E:0008,E41E8,Packed payload read/unpack,+6 handle lowbyte; +8/+A encoded samplebase<<12; +C bytephase; +E positive bytecount,RETF; nonzero INT41 error or AX0 after transfers,Reads to177A:2C40; full-pair hardware writes incl partial bytegroup; stops16 pitch registers,ROM-SCOPED
+E427E,E41E:009E,E427E,Unpack bytes and write pair of raw12 words,BH=b0; DL=b1; DH=b2; CX:SI encoded sample address,near RET; advances CX:SI by2 sample positions,Two Sample RAM writes; low nibble of each 16bit container zero,ROM-SCOPED
+E42D5,E41E:00F5,E42D5,Pack payload then write file,same stack shape as E41E8; bytephase0/1/2; positive count,RETF; INT41 AX preserved through epilogue,Sample reads; shared staging; voice pitch reset; disk write,ROM-SCOPED
+E4358,E41E:0178,E4358,Read raw sample pair and pack three bytes,CX:SI encoded sample address,near RET; BH/DL/DH packet; CX:SI advances2,Sample hardware reads and address registers,ROM-SCOPED
+E4D84,UNKNOWN,UNKNOWN,timer1 ISR,UNKNOWN,UNKNOWN,calls int42 and reads physical port 202,ROM-SCOPED
+E4DDE,UNKNOWN,UNKNOWN,NMI handler,UNKNOWN,UNKNOWN,adds 0x61A8 to AA64:AA66; source origin not proven,ROM-SCOPED
+E4E30,UNKNOWN,E4E30,panel/timer keycode mapping and callback,"AL raw code, CS xlat lookup",RET,branch tables include data,ROM-SCOPED
+E4E90,UNKNOWN,E4E90,second panel/timer keycode mapping,"AL raw code, CS xlat lookup",RET,branch tables include data,ROM-SCOPED
+E4EB0,UNKNOWN,E4EB0,ordinary key enqueue wrapper,"AL code, BX=01BC, CL=AL",RET,writes native key queue,ROM-SCOPED
+E4F1D,E4D8:019D,E4F1D,高精度原生计时读取,No stack args; DS=049E,DX:AX and CX:BX identical 32-bit values; RETF; FLAGS restored,CLI read of AA64/AA66 and port FF58; AX/BX/CX/DX change; retry,ROM-SCOPED
+E4FA1,E4F4:0061,E4FA1,面板串口接收ISR,Native UART IRQ entry; establishes DS=049E,IRET after native kernel restore,UART status/data; panel E4FFC and MIDI E53B4 dispatch,ROM-SCOPED
+E4FFC,UNKNOWN,E4FFC,面板串行协议解析状态机,DX data port; reads AL via IN; DS=049E; CS=E4F4; DS3FE2 parser state,near RET,中断; 更新状态/队列/Transport,ROM-SCOPED
+E53B4,UNKNOWN,E53B4,MIDI rx parser candidate,"SI = 0 or 2, DX MIDI UART",UNKNOWN,real time bytes not audited,STATIC-CANDIDATE
+E5414,UNKNOWN,UNKNOWN,8-entry MIDI high-nibble indirect dispatch,UNKNOWN,UNKNOWN,"indirect table, handler ABI not established",ROM-SCOPED
+E543B,UNKNOWN,UNKNOWN,16-entry MIDI system-status indirect dispatch,UNKNOWN,UNKNOWN,F0–FF functions mixed with ignored statuses,ROM-SCOPED
+E5484,UNKNOWN,UNKNOWN,MIDI F2 status handler,UNKNOWN,UNKNOWN,state pointer E5547,ROM-SCOPED
+E5490,UNKNOWN,UNKNOWN,MIDI clock bridge (F8),UNKNOWN,UNKNOWN,calls F6940 inside receive ISR,ROM-SCOPED
+E5496,UNKNOWN,UNKNOWN,MIDI Start bridge (FA),UNKNOWN,UNKNOWN,calls F695F inside receive ISR,ROM-SCOPED
+E549C,UNKNOWN,UNKNOWN,MIDI Continue bridge (FB),UNKNOWN,UNKNOWN,calls F698F inside receive ISR,ROM-SCOPED
+E54A2,UNKNOWN,UNKNOWN,MIDI Stop bridge (FC),UNKNOWN,UNKNOWN,calls F69BF inside receive ISR,ROM-SCOPED
+E5547,UNKNOWN,UNKNOWN,MIDI F2 first data byte store,UNKNOWN,UNKNOWN,SI+3FEE staging,ROM-SCOPED
+E5551,UNKNOWN,UNKNOWN,MIDI F2 second data byte,UNKNOWN,UNKNOWN,"DS AA22+0x6E, gates",ROM-SCOPED
+E5578,UNKNOWN,UNKNOWN,MIDI F3 Song Select state,UNKNOWN,UNKNOWN,"DS A8ED+0x6D, guarded",ROM-SCOPED
+E558B,UNKNOWN,UNKNOWN,MIDI metadata message queue bridge,UNKNOWN,UNKNOWN,two independent queue writes,ROM-SCOPED
+E5714,UNKNOWN,UNKNOWN,MIDI F1 quarter-frame state,UNKNOWN,UNKNOWN,partial frame verification,ROM-SCOPED
+E5837,UNKNOWN,UNKNOWN,MIDI F1 nibble assembler,UNKNOWN,UNKNOWN,DS AA2C..AA2F,ROM-SCOPED
+E5870,E587:0000,E5870,SMPTE生成临时INT08包装器,原生DS=ES=049E、AA3A/AA3B与4005等生成状态有效；仅由临时向量或同段near CALL进入,IRET，PUSHA/POPA、DS/ES保存；内部STI允许中断；非前台API,See Stage21 contract; not a public API,ROM-SCOPED
+E589E,E587:002E,E589E,SMPTE位输出状态推进,原生DS=ES=049E、AA3A/AA3B与4005等生成状态有效；仅由临时向量或同段near CALL进入,near RET；寄存器可被改写，由中断包装器外围保护；不可直接当FAR API,See Stage21 contract; not a public API,ROM-SCOPED
+E597B,E587:010B,E597B,生成帧位缓冲构造,原生DS=ES=049E、AA3A/AA3B与4005等生成状态有效；仅由临时向量或同段near CALL进入,near RET；寄存器可被改写，由中断包装器外围保护；不可直接当FAR API,See Stage21 contract; not a public API,ROM-SCOPED
+E59C8,E587:0158,E59C8,生成时间递增,原生DS=ES=049E、AA3A/AA3B与4005等生成状态有效；仅由临时向量或同段near CALL进入,near RET；寄存器可被改写，由中断包装器外围保护；不可直接当FAR API,See Stage21 contract; not a public API,ROM-SCOPED
+E59FF,E587:018F,E59FF,生成模式安装向量,无栈参数；DS049E；占用400A/400C/400E单份快照；原生初始化前提,RETF；修改INT08、FF28、FF5E，ES本地保存；FLAGS/AX/DX不作通用保持保证,See Stage21 contract; not a public API,ROM-SCOPED
+E5A40,E587:01D0,E5A40,生成模式恢复向量,无栈参数；必须匹配先前安装、400A/400C/400E有效,RETF；向量和FF28取保存值，其他端口固定置位/清位；非完整硬件快照恢复,See Stage21 contract; not a public API,ROM-SCOPED
+E5B1C,UNKNOWN,UNKNOWN,清普通按键队列状态及A8FB；不恢复已执行功能,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+E5B30,E5B1:0020,E5B30,clear_four_native_queues,native DS,E5B6C:retf,not a universal input reset,ROM-SCOPED
+E5B6D,E5B1:005D,E5B6D,clear_pad_and_aux_queues,native DS/ES177A,E5BA0:retf,discards data and resets status; no event rollback,ROM-SCOPED
+E5BA2,E5BA:0002,E5BA2,note-event to GUI key44,[BP+6/+8] eventfar,RETF,A8FD selected note; normal key queue01BC,ROM-SCOPED
+E5BD7,UNKNOWN,E5BD7,设置原生选音通知相关旗标,stack +6 lowbyte,RETF,写DS4010; 完整外层意义仍局部,ROM-SCOPED
+E5BE2,E5BE:0002,E5BE2,port102/112 shadow bit2 set; NOT ordinary queue clear,native DS queues/state,E5BFD:retf,drops queue state; does not by itself finish repeat task or roll back actions,ROM-SCOPED
+E5C1A,E5C1:000A,E5C1A,普通队列阻塞读取一个字节,No explicit parameter; DS=049E,AL key; AH not documented as status; RETF,Busy waits on DS:01BE; consumes ordinary input via F7ECB,ROM-SCOPED
+E5C35,E5C1:0025,E5C35,普通输入重复合并读取,+6/+8 writable repeat count far; DS=049E,"AX zero-extended code, DX count also written to far buffer; RETF",Blocking; pop/coalesce/pushback; can clear A8FB,ROM-SCOPED
+E5C8F,UNKNOWN,E5C8F,普通队列生产端注入,stack +6 low-byte code,underlying queue status,不是下一次先读的优先插入,ROM-SCOPED
+E5CA5,UNKNOWN,E5CA5,丢弃队首连续软键,DS=049E,no semantic return contract,第一非软键推回; 不等于清全队列,ROM-SCOPED
+E5D69,E5D6:0009,E5D69,INT46双字节命令包装,两个栈word的低字节,RETF,调用C5E33,ROM-SCOPED
+E5D93,E5D9:0003,E5D93,ALL destructive load wrapper,+6/+8=文件名far pointer；原生前台,返回worker保存结果，界面上下文重建不替代内容恢复,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+E5DEB,E5D9:005B,E5DEB,ALL raw/compat loader worker,+6/+8=文件名far pointer；已通过父层文件类型检查,当前快速路径0；兼容/容量分支可正数；错误非零,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+E615E,E615:000E,E615E,设置文件加载包装,"BP+6 offset,+8 seg文件名/原生文件描述字符串；DS049E、磁盘上下文",AX为open/解析保存的状态；成功或恢复后调用D38F8；父页可能消费错误并返回0,See Stage21 contract; not a public API,ROM-SCOPED
+E61D3,E615:0083,E61D3,设置文件头与当前格式加载,BP+6原生文件句柄，DS049E,AX=0/文件错误/FFF7或FFE0格式错误；成功不等于全机事务,See Stage21 contract; not a public API,ROM-SCOPED
+E6266,E615:0116,E6266,旧设置字段转换,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+E6513,E651:0003,E6513,file type/version preflight,+6/+8=filename；+A=expected kind；+C/+E=version out,AX=0或错误；03/03分支可保留句柄于C553,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+E65CF,E651:00BF,E65CF,single Sequence load orchestration,+6/+8=filename；+A=destination Sequence ID,返回保存的装载状态；重开上下文结果不取代它,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+E66D4,E651:01C4,E66D4,single Sequence record gate,+6=dest ID；+8=handle；+A/+C=旧转换缓冲,AX=0/-2/-33/-32或worker状态,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+E6785,E651:0275,E6785,Sequence record import worker,+6=handle；+8=version；+A=mode；+C/+E=size out；+10/+12=source ID out；+14/+16=old conversion buffer,0/原生I/O状态/-3空间不足/-22结束标记,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+E6D27,E6D2:0007,E6D27,Open/dispatch SND load and part joining,+6/+8 filename far pointer; DS049E,"RETF; native status (not new Sound ID); -36 part2-alone, -33 prefix, -32 format rejection","Open/read/close, name processing, prompts and possible cleanup",ROM-SCOPED
+E708C,E6D2:036C,E708C,Load extended36-byte Sound header,[BP+6/+8] filename far; +A handle; +C format byte; +E part classification (1 overrides payload to0x80C00 words),RETF; 0 success; negated allocation error or payload status,Creates sound; packed12 for bit80 or conversion branch otherwise; deletes on nonzero payload failure,ROM-SCOPED
+E7488,E6D2:0768,E7488,Legacy SND header load and mono creation,+6/+8 filename far; +A handle; +C format byte,RETF; payload status; creation failures negated positive,Creates mono; multiplies signed16 endpoints by40; clamps; reads payload,ROM-SCOPED
+E75EE,E6D2:08CE,E75EE,High-level packed sample load,+6 handle; +8/+A destination sample base32; +C/+E samplewords32,RETF; 0 normal exit; nonzero child status on early exit,10240-byte chunks; shared staging; sets port102 bit5 control,ROM-SCOPED
+E7BC0,E7BC:0000,E7BC0,16-bit-length forward copy entry/shared body,[BP+6/+8] source far; +A/+C destination far; +E length word,RETF; CX consumed; no status value defined,CLD; REP MOVSB; BP/SI/DI/DS/ES saved; DF=0 on return; AX/BX/DX not modified in leaf,ROM-SCOPED
+E7BC7,E7BC:0007,E7BC7,16-bit-length backward copy entry/shared body,same stack as E7BC0; source/destination are TAIL anchors,RETF; CX consumed; no status value defined,STD; REP MOVSB; CLD at shared exit; BP/SI/DI/DS/ES saved; DF=0 on return; AX/BX/DX not modified in leaf,ROM-SCOPED
+E7BE1,E7BE:0001,E7BE1,long direction-selected anchored byte copy,[BP+6/+8] source anchor; +A/+C destination anchor; +E/+10 signed32 length,RETF; no defined status; nonpositive count skips copy,paragraph normalization; chunks <=FFF0; subtracts or advances anchors; BP saved; arithmetic helpers alter AX/BX/CX/DX/Flags; no global allocator updates,ROM-SCOPED
+E7D7C,E7D7:000C,E7D7C,Port102 bit5 control from DS01DC shadow,+6 lowbyte:0 sets bit5; nonzero clears bit5,RETF; no status,Writes DS01DC shadow and port102 under PUSHF/CLI/POPF,ROM-SCOPED
+E7D98,E7D9:0008,E7D98,按Pad写Stereo音量,[BP+6]Pad编号；[BP+8]新值低字节,对象类型由E2524决定；本体无上限检查,UNKNOWN,ROM-SCOPED
+E7DC5,E7D9:0035,E7DC5,按Pad写Stereo声像,[BP+6]Pad编号；[BP+8]新值低字节,对象类型由E2524决定；本体无上限检查,UNKNOWN,ROM-SCOPED
+E7DF3,E7D9:0063,E7DF3,按Pad写Echo音量,[BP+6]Pad编号；[BP+8]新值低字节,对象类型由E2588决定；本体无上限检查,UNKNOWN,ROM-SCOPED
+E7E21,E7D9:0091,E7E21,按Pad写个别输出指派,[BP+6]Pad编号；[BP+8]新值低字节,保留目标+3的80h并OR输入；不限制任意值,UNKNOWN,ROM-SCOPED
+E7E5B,E7D9:00CB,E7E5B,从Pad读取Stereo音量,[BP+6]Pad索引,AX零扩展字节；ES/BX等改变,UNKNOWN,ROM-SCOPED
+E7E7D,E7D9:00ED,E7E7D,从Pad读取声像,[BP+6]Pad索引,AX零扩展字节,UNKNOWN,ROM-SCOPED
+E7EA0,E7D9:0110,E7EA0,从Pad读取Echo音量,[BP+6]Pad索引,AX零扩展字节,UNKNOWN,ROM-SCOPED
+E7EC4,E7EC:0004,E7EC4,设置镜像校验读取,"BP+6 offset,+8 seg,+A count；BF00:even byte镜像",AX=0校验通过并读回；AX=1校验不符；count0未经支持,See Stage21 contract; not a public API,ROM-SCOPED
+E7F09,E7EC:0049,E7F09,设置镜像写入,"BP+6 offset,+8 seg,+A count",无AX统一成功码；逐字节写BF00偶地址及累加校验，DF被清,See Stage21 contract; not a public API,ROM-SCOPED
+E8011,E7F4:00D1,E8011,conversion_curve,value BP+6; mode BP+8,mode0 observed (x*x+1)/2 in valid range; inverse helper on mode1,UNKNOWN,ROM-SCOPED
+E8037,UNKNOWN,UNKNOWN,将调用者far指针存至DS:C57E/C580,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+E8049,E7F4:0109,E8049,context_sensitive_converter,value BP+6; mode BP+8; context first byte,mode0 display / nonzero store; null context AX0,UNKNOWN,ROM-SCOPED
+E8124,E812:0004,E8124,"far pointer plus signed32 delta, paragraph form",[BP+6/+8] pointer; [BP+A/+C] low/high delta,DX:AX normalized segment:offset; AX<16 for in-domain result,"arithmetic only, reads stack; BP saved; AX/BX/CX/DX/Flags modified; no shared global access in body",ROM-SCOPED
+E8150,E812:0030,E8150,"far pointer plus signed32 delta,64KiB-bank form",[BP+6/+8] pointer; +A/+C low/high delta,DX:AX bank segment:offset for valid20-bit result,arithmetic only; BP saved; AX/CX/DX/Flags modified; no shared global access in body,ROM-SCOPED
+E8173,E812:0053,E8173,"physical-address difference, revised concurrency classification",[BP+6/+8] A; +A/+C B,DX:AX signed32 physical(A)-physical(B),stack/arithmetic only; BP saved; AX/BX/CX/DX/Flags modified,ROM-SCOPED
+E81A8,E812:0088,E81A8,far normalization to64KiB-bank form,[BP+6/+8] far pointer,DX:AX bank-form pointer,arithmetic only; BP saved; AX/CX/DX/Flags modified,ROM-SCOPED
+E81C5,E812:00A5,E81C5,far normalization to paragraph form,[BP+6/+8] far pointer,DX:AX paragraph-form pointer,arithmetic only; BP saved; AX/BX/CX/DX/Flags modified,ROM-SCOPED
+E81EE,UNKNOWN,E81EE,decode two seven-bit bytes packed in word,[BP+6] packed word,AX=(low&7F)+(high<<7); RETF,AX/flags clobbered; BP restored,ROM-SCOPED
+E8228,UNKNOWN,E8228,encode14-bit scalar as two seven-bit bytes,[BP+6] value0..3FFF,AX=(value&7F)|((value>>7)<<8); RETF,AX/flags clobbered; BP restored,ROM-SCOPED
+E8272,E827:0002,E8272,Pad编号到音符,+6 Pad index word 0..63; DS=049E,AX Note; out-of-range AX=35; RETF,4F04 selects global/active PGM map; BX/ES change on PGM branch,ROM-SCOPED
+E82A3,E827:0033,E82A3,音符到首个匹配Pad,+6 Note word; DS=049E,AX first Pad index or FFFF; RETF,Calls E8272 for up to 64 mappings; no physical key identity,ROM-SCOPED
+E82D8,E827:0068,E82D8,Pad到Note映射写入,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E8394,E839:0004,E8394,Program固定池初始化,UNKNOWN,UNKNOWN,No target execution; no arbitrary reentrancy; not a public API,ROM-SCOPED
+E83B1,E839:0021,E83B1,Program槽指针查询,+6 signed PGM index; validates upper bound only,"DX:AX far result, 0:0 for index >=count; RETF",Reads 177A:5440/5442; temporarily switches DS; no allocation,ROM-SCOPED
+E83D6,UNKNOWN,E83D6,字节队列普通生产端写入,DS:BX queue; CL byte,AX status; inspect native branches,可由中断调用; 非扩展阻塞接口,ROM-SCOPED
+E8406,E83D:0036,E8406,ES177A ring queue byte enqueue,BX offset of ES=177A queue; CL byte,"AX=0 success, FFFF full; RETF",Writes count/producer index/data; IF restored; arithmetic FLAGS changed,ROM-SCOPED
+E84C0,UNKNOWN,E84C0,前台消费面板Pad事件,DS=049E; shared event buffer,RETF,E84C2进入前事件已映射音符;计数/路由副作用,ROM-SCOPED
+E84C2,UNKNOWN,E84C2,front consumer after framed packet,buffer DS:6165; DX event length,loop / RETF at E851E,pad-to-voice hook not yet validated,STATIC-CANDIDATE
+E851F,UNKNOWN,E851F,prepare native edit state,native context globals,no stable return; RETF,temporarily changes context mode; invokes EA1A8 and output drain,ROM-SCOPED
+E856F,UNKNOWN,E856F,collect events at current time into workset,native context and DS:6164 scratch >=0x640 bytes,no stable status; RETF,reads cursor; forwards other tracks; absorbs current-track events; parses timing tags,ROM-SCOPED
+E8695,UNKNOWN,E8695,commit enumerated workset back to edit stream,shared workset; native context mode0 for append,no reliable commit status; RETF,free-space check; enumerate with flag1; append; clear workset,ROM-SCOPED
+E8780,UNKNOWN,E8780,advance tick/beat/bar and decrement delay,[BP+6/+8] native context far,RETF,"+34 count, +36 tick, +37 beat, +38 bar; +3A delay",ROM-SCOPED
+E893C,E893:000C,E893C,MIDI两端口事件消费,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+E8C54,UNKNOWN,E8C54,ingest one event into editing workset,[BP+6/+8] event far; +A length; +C merge-policy word; native DS,no stable return; RETF,Note planes indexed note&7F; overwrites or keeps larger velocity,ROM-SCOPED
+E8E28,UNKNOWN,E8E28,remove event from editing workset,[BP+6/+8] event far; native DS,no stable return; RETF,Note velocity sentinel=FF; other kinds own sentinels,ROM-SCOPED
+E908B,UNKNOWN,E908B,clear editing-workset validity planes,native DS,RETF,sets 714 bytes at DS:C748..CA11 to FF and C582=0,ROM-SCOPED
+E90A3,UNKNOWN,E90A3,reset workset iterator,native DS,AX=0; RETF,C584=C586=0,ROM-SCOPED
+E90AC,UNKNOWN,E90AC,enumerate workset into output event,[BP+6/+8] far output; +A max buffer param used by some branches; +C flag (1 used by commit),AX byte count or0 at exhaustion; RETF,advances C584/C586; uses filters; supports seven-byte Note output,ROM-SCOPED
+E969C,E969:000C,E969C,外部同步状态推进,原生页面/任务/字段上下文；确切指令见清单，不作为公共ABI,依过程RET/RETF/IRET；未指定者UNKNOWN；不是统一成功bool,See Stage21 contract; not a public API,ROM-SCOPED
+E99DE,E99D:000E,E99DE,event monitor / routing / recording branch,[BP+6/+8] eventfar; +A length; +C flag,RETF; result unspecified,mutates event; synthetic key; routing; EA70F branch,ROM-SCOPED
+E9B47,E9B0:0047,E9B47,output queue writer with pending-error gate,[BP+6/+8] bytes far; +A count; +C one-based selector,RETF; no reliable success contract identified,skips body if DS6894 nonzero; writes selected ES177A queue via E8406; BP and conditional DS/SI saves; AX/BX/CX/etc not promised,ROM-SCOPED
+E9DC2,UNKNOWN,E9DC2,Transport立即状态+GUI通知,AL logical code; DS=049E,RETF; may transform AL,先E9EF8、再发送通知/同步;不等于普通键排队,ROM-SCOPED
+E9EE1,E9DC:0121,E9EE1,transport_stop_wrapper,sets AL58; shares E9DC:0002 dispatcher,native wrapper FAR return,UNKNOWN,ROM-SCOPED
+E9EE6,E9DC:0126,E9EE6,transport_continue_wrapper,sets AL59; shares E9DC:0002 dispatcher,native wrapper FAR return,UNKNOWN,ROM-SCOPED
+E9EF8,UNKNOWN,E9EF8,Transport状态转换,AL action; DS7A00 etc,AL may change or0/24; RETF,播放/录制状态修改发生于GUI之前,ROM-SCOPED
+EA1A8,EA1A:0008,EA1A8,event_filter_loop,native event/context,type-specific acceptance/retry,UNKNOWN,ROM-SCOPED
+EAC16,UNKNOWN,EAC16,自动重复任务,task entry; establishes DS=049E,RETF when current repeat code zero,初始8/周期1原生等待单位; 单位未知,ROM-SCOPED
+EAD9B,UNKNOWN,EAD9B,reset Sequence pool usage/context,native DS; may initialize bounds if zero,RETF,writes FF sentinel at pool base; resets pointers and contexts,ROM-SCOPED
+EAE1C,EAD9:008C,EAE1C,reset Song fixed tables,原生DS,RETF；steps/loop/time/name重置,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+EAE56,UNKNOWN,EAE56,initialize fixed Sequence pool markers,native DS,RETF,DS:59A8=2000:6380; DS:59AC=7000:FFFE,ROM-SCOPED
+EAEA3,UNKNOWN,UNKNOWN,SYS timer1 vector handler,UNKNOWN,UNKNOWN,temporary replacement on SYS load path,ROM-SCOPED
+EAEB0,UNKNOWN,UNKNOWN,SYS NMI vector handler,UNKNOWN,UNKNOWN,temporary replacement on SYS load path,ROM-SCOPED
+EAEB1,EAE5:0061,EAEB1,startup SYS ownership handoff,filename processing uses caller context; see body,FAR JMP on success; INT11 failure loop; no normal return,replacesSS:SP; target0500;DS0040; CLI before jump,ROM-SCOPED
+EAF45,EAF4:0005,EAF45,Note Number替换重写,+6Seq；+8内部轨；+A旧Note；+C新Note,相等/无上下文可早退；未规范化成功码,匹配98h事件的byte2替换；恢复位置,ROM-SCOPED
+EB278,EB27:0008,EB278,synchronize secondary Sequence enable state,5574 enable; 514A desired secondary ID; DS=049E,no reliable propagated success code,Closes or opens secondary59B0; position alignment; service E5D69 channel6,ROM-SCOPED
+EB517,UNKNOWN,EB517,全局事件及Transport通知分发,stack +6 low-byte code; DS=049E,AX processed code or0,大量全局状态和错误弹窗副作用,ROM-SCOPED
+EBA03,UNKNOWN,UNKNOWN,SPP frontend message 0x6E,UNKNOWN,UNKNOWN,DS AA22 × 24 then location conversion,ROM-SCOPED
+EBA5A,UNKNOWN,UNKNOWN,Song Select frontend message 0x6D,UNKNOWN,UNKNOWN,whole semantics pending,ROM-SCOPED
+EBD3D,UNKNOWN,UNKNOWN,front-end position conversion,UNKNOWN,UNKNOWN,F601:0002 then F1C7:0001,ROM-SCOPED
+EC38F,EC38:000F,EC38F,"Sequence close/finalize, NOT abort",[BP+6/+8] context far; exact DS:5D8A controls main writeback; DS=049E,"AX0 at EC3BD and EC8EB, not subordinate status propagation; RETF",header/track writeback; pending flush; expansion; pool movement; secondary rebind; context reset; BP/SI/DI saved in body; other transitive preservation UNKNOWN,ROM-SCOPED
+EC8F1,EC38:0571,EC8F1,100-slot ID-to-index lookup in context,[BP+6/+8] context far; [BP+A] ID,AX matching index0..99; if absent returns input ID; RETF,reads ctx+42 indexed bytes; AX/CX/DX/ES affected; BP/SI saved; no subordinate calls,ROM-SCOPED
+EC91E,EC91:000E,EC91E,Copy Bars驱动,DS:68A6..68AD源/目标/范围/次数,有−3预检失败，后段结果未逐项校验,预检、临时工作、实际复制后重开主上下文,ROM-SCOPED
+ECA9B,EC91:018B,ECA9B,Copy Bars事件复制辅助,BP+6小节次数、+8重复次数；共享6164工作区,内层写入AX未作为事务返回,读取事件并重写轨号与时间差,ROM-SCOPED
+ECB80,EC91:0270,ECB80,Copy Bars空间/长度预检,共享68A3数目/68AB..68AD范围/目标,−3不足；预检本身有上下文副作用,计算所需字节含0x190余量；可能关闭重开,ROM-SCOPED
+ECC9E,EC91:038E,ECC9E,跨序列轨参数映射处理,源目标Sequence、轨道映射和局部栈缓冲,依赖缓冲与原生顺序，非对象快照,临时打开两侧；建立映射，回写参数,ROM-SCOPED
+ECDC9,ECDC:0009,ECDC9,clone variable Sequence header into destination main context,[BP+6] source ID byte; [BP+8] destination ID word; DS=049E,AX=0; -1 lookup; -3 header capacity; propagates open/create error,Open/create destination; preserve destination ID; copy H header bytes; reset payload length and main cursors,ROM-SCOPED
+ED0CF,ED0C:000F,ED0CF,create native Sequence: failure ordering reviewed,[BP+6] ID; native default settings and DS context,AX FFFA(-6) invalid ID; FFFE(-2) exists; FFFD(-3) capacity; final0,closes prior contexts before checking791-byte threshold; initializes391-byte header area; opens/closes contexts; BP/SI/DI saved in body; callee ABI UNKNOWN,ROM-SCOPED
+ED83F,ED83:000F,ED83F,删除局部小节底层处理,BP+6起始小节;+8结束后第一个小节,未形成规范成功码,调用EE52、更新光标与上下文,ROM-SCOPED
+ED8F1,ED8F:0001,ED8F1,delete Sequence record and compact shared pool,[BP+6] ID byte; main mode5D8A must be negative; DS=049E,AX=-4 if main active; lookup error; AX=0 after compaction,Invalidates pointer cache580F; copies following records including tail marker; lowers59A0/59A2,ROM-SCOPED
+ED9C8,ED9C:0008,ED9C8,Note Variation重写,+6Seq；+8内部轨；+A类型；+C值；+E/+10选择far,未形成完整成功码,事件首字节低2位类型、byte4数值改写,ROM-SCOPED
+EDAFC,EDAF:000C,EDAFC,"138类事件名称生成 [Stage21 correction: event category, NOT Sequence ID]","BP+6 event index; BP+8 output offset,+A output seg",写事件名；index>=138直接返回不保证NUL；无buffer容量参数,See Stage21 contract; not a public API,ROM-SCOPED
+EE07B,EE07:000B,EE07B,lookup Sequence by ID using 100-slot cache / scan,[BP+6] ID byte; DS=049E,AX=0 or -1; result pointer in59A4/59A6,May rebuild cache entries; writes lookup pointer; scans headers,ROM-SCOPED
+EE182,EE07:0112,EE182,rebuild Sequence pointer cache,DS=049E native pool state,result not independent success guarantee; RETF,Clears400bytes5810..59A0; rebuilds cache; marks580F,ROM-SCOPED
+EE1A8,EE07:0138,EE1A8,compute Sequence variable header length,"[BP+6] offset,[BP+8] segment to header",AX = 337 + 24*signed(header[150]) + 6*signed(header[14F]) modulo native16-bit arithmetic,ES/BX/AX/DX and Flags changed by leaf body; BP restored,ROM-SCOPED
+EE1D7,EE07:0167,EE1D7,read Sequence payload length,"[BP+6] offset,[BP+8] segment",DX:AX = little-endian dword header+1,ES/BX modified; BP restored; no pointed-memory write in leaf,ROM-SCOPED
+EE520,EE52:0000,EE520,时间范围/小节移动原生内核,BP+6/+8小节区间及+A片段模式,复杂副作用，不保证回滚或可重入,移动时间差和事件、读写共享状态,ROM-SCOPED
+EE7BF,EE7B:000F,EE7BF,context-dependent free-byte measure,"DS049E, current mode and pointers",DX:AX byte difference; RETF,reads ring/pool state; No top-level saved register contract; helper changes AX/BX/CX/DX/Flags,ROM-SCOPED
+EEF26,EEF2:0006,EEF26,rebuild context from stored Sequence,+6/+8=context far pointer,RETF；不定义独立成功状态,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+EEF54,EEF2:0034,EEF54,restore track/header state,+6/+8=context；对象指针在context+2/+4,RETF；共享状态和映射被改写,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+EF288,EEF2:0368,EF288,rebuild derived track state,+6/+8=context far pointer,RETF,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+EF5A1,EF5A:0001,EF5A1,插入空白小节已有序列分支,BP+6数量;+8插入小节;+A/+C拍号信息,−3来自预检；随后写回结果未完整检查,预估空间、写时间差、调用EE52移动事件,ROM-SCOPED
+EF7E1,UNKNOWN,EF7E1,seek context to packed musical position,[BP+6/+8] context far; +A beat/tick; +C bar,RETF; AX status not established,seek/advance; may update hardware/clock-related state,ROM-SCOPED
+EFF90,EFF9:0000,EFF90,begin Edit Loop using internal Sequence0 working copy,699E/699F/69A0/69A2/69A4; main and secondary contexts; no explicit arguments,AX=0 nominal; header-clone/capacity status propagated after cleanup,Saves globalsCA12/CA14..1E/CA20..2A; closes original; clones header; copies bar range; opens0 mode0,ROM-SCOPED
+F00A0,EFF9:0110,F00A0,measure selected loop stream range and check free pool,"69A2 firstbar,69A4 count; secondary context native pointers",AX=0 or -3,"Seeks secondary, restores59C2/59C4 only; queries free capacity",ROM-SCOPED
+F0177,EFF9:01E7,F0177,keep edited loop: splice working range and metadata into original,"valid active Edit Loop singleton, scratch0 and original699E",-3 after discard on initial capacity failure; else last metadata-copy result,Closes/query scratch; modifies original name+header fields+events+tracks; always cleanup after metadata-copy,ROM-SCOPED
+F02ED,EFF9:035D,F02ED,discard Edit Loop working copy / native Undo & off path,valid native working-copy lifecycle; no explicit arguments,AX=0 unconditionally after cleanup,Closes main and secondary then deletes scratch viaF030D and reopens prior contexts,ROM-SCOPED
+F030D,EFF9:037D,F030D,Edit Loop common cleanup,singleton saved fields and fixed internal ID0,no independent status contract,Indicator requestoff; delete0; clear active+offset; restorecontext andsecondary-enable,ROM-SCOPED
+F0344,EFF9:03B4,F0344,copy bar-delimited events from secondary to main,[BP+6] barcount; [BP+8] destinationfirstbar; DS6164 buffer640h; main/secondary contexts,no stable success return; stops by barcounter,Readerselector3/writerselector1; renumbers A8-class markers; updates5DAC; touches69A7,ROM-SCOPED
+F03E1,EFF9:0451,F03E1,copy per-track metadata and track-description-related records,[BP+6] source ID; [BP+8] destinationID; contexts already bound correctly,AX=0 or F1E26 status on setter failure; reader failure skipped,Copies three99-entry arrays; closes main; iterates tracks1..99 and descriptor helpers; full field meanings UNKNOWN,ROM-SCOPED
+F047F,F047:000F,F047F,"open main for rewrite, create on missing Sequence",[BP+6] SequenceID word; DS=049E,"open status, or create status if -1",Openmode0; creates only when open returns-1,ROM-SCOPED
+F04AC,F04A:000C,F04AC,Sequence bar-count getter,[BP+6] Sequence ID; native context/directory,AX current5DBA or storedheader+1D; missing ->0,See Stage22 contracts; not a public API,ROM-SCOPED
+F04E1,F04E:0001,F04E1,Copy Events驱动,BP+6模式；+8/+A音符选择far；共享源/目标/范围,0可能无源轨；负错误；正常0,同源目标经Sequence0；修改目标和单份上下文快照,ROM-SCOPED
+F075F,F04E:027F,F075F,内部Sequence0初始化,BP+6源Sequence；+8/+A所需跨度低/高word；原生上下文,0或负错误,建立/准备临时0，容量检查和时间记录,ROM-SCOPED
+F0858,F04E:0378,F0858,单轨时间片复制/合并,+6/+8指向36字节请求块,0可无源轨；空间阈值不足−3,1524B本地栈；发布A8E2:A8E4；修改目标,ROM-SCOPED
+F0A86,F04E:05A6,F0A86,复制请求单轨/多轨分派,36字节请求块far,子状态；遇非零停止,设置+22筛选开关；多轨逐项处理1..99,ROM-SCOPED
+F0AFE,F04E:061E,F0AFE,源事件收集到共享工作区,请求far、内部源轨；aux上下文,通常只停止/继续，非完整ACK,读取3号流，按+20/+22控制选择，交E8C54,ROM-SCOPED
+F0BCD,F04E:06ED,F0BCD,Copy Events目标时长预检查,共享68A3复制数、源/目标选择与范围,0正常；−20位置无效；−3目标剩余时长不足,关闭/打开主上下文；写跨度与目标余量,ROM-SCOPED
+F0D0E,F04E:082E,F0D0E,Copy音符筛选谓词,选择far、Drums标志；6166音符,0/1,Drums只允许35..98；非Drums用上下界,ROM-SCOPED
+F0D60,F04E:0880,F0D60,Shift Timing驱动,+6显示轨；+8方向；+A偏移；+C/+E音符范围far,0含无上下文/无有效幅度；失败返回子状态,复制到0→Erase→merge；失败可在擦除之后删除0,ROM-SCOPED
+F107C,F107:000C,F107C,主上下文Drums标志查询包装,+6内部轨,AX=1或0，表示轨道标志bit4是否置位；不是完整flags字节,委派上下文版getter,ROM-SCOPED
+F1090,F107:0020,F1090,指定上下文Drums标志查询,+6内部轨；+8/+A上下文far,AX=1或0，表示轨道标志bit4是否置位；不是完整flags字节,读取轨道标志,ROM-SCOPED
+F181D,F181:000D,F181D,open/bind native Sequence context; lifecycle reviewed,[BP+6/+8] context far; [BP+A] ID0..99; [BP+C] mode,AX0 ordinary or same-context shortcut; FFFF(-1) invalid/notfound; FFF1(-15) secondary collision,may finalize old context before failed lookup; mode0 relocation; secondary reset; BP direct-body saved; full transitive register/Flags contract UNKNOWN,ROM-SCOPED
+F1C71,UNKNOWN,F1C71,seek native main context,[BP+6] beat<<8|tick; +8 bar; DS049E,no stable status; RETF,calls EF7E1 on5D8A then F1C8D secondary sync,ROM-SCOPED
+F1CFE,UNKNOWN,F1CFE,write native bar-location index,[BP+6] flags; +8 bar index; +A/+C far pointer; optional+E/+10 bytes,RETF,writes ES177A three alternative1000x4 tables plus two1000-byte tables,ROM-SCOPED
+F1D6B,UNKNOWN,F1D6B,read native bar-location index,[BP+6] flags; +8 index,DX:AX pointer; RETF,ES temporarily177A; mode556F decides table,ROM-SCOPED
+F1FEC,F1FE:000C,F1FEC,save selected context coordinates into singleton globals,no explicit args; reads native main/secondaryID/mode and main position,no status; RETF; AX/DX clobbered; no calls in body,Writes eleven bytes CA14..CA1E,ROM-SCOPED
+F201B,F1FE:003B,F201B,restore context selection and main position from singleton,CA14..CA1E populated by matching save,no reliable child-status propagation; RETF,Close/open main+secondary; seeks main only when saved mode>=0; restoresAA4F,ROM-SCOPED
+F207F,F1FE:009F,F207F,force saved main mode to rewrite then restore,same singleton asF201B,RETF with unqualified result of restore,OverwritesCA1E with0 beforeF201B,ROM-SCOPED
+F2089,F208:0009,F2089,save selected loop/options bytes to singleton,native DS=049E; no explicit args,no status; AX/Flags changed; SI saved/restored,Writes eleven bytes CA20..CA2A,ROM-SCOPED
+F20B6,F208:0036,F20B6,restore selected loop/options bytes,CA20..CA2A matching prior save; DS=049E,no qualified status; SI saved/restored,Restores selected nativefields; callsF68E3 recalculation,ROM-SCOPED
+F261A,F20F:052A,F261A,进度文字显示入口,DS=049E,原生图形模式跳过文字覆盖,UNKNOWN,ROM-SCOPED
+F2656,F20F:0566,F2656,进度文字恢复入口,DS=049E,6B2C非零跳过文字恢复,UNKNOWN,ROM-SCOPED
+F2664,F266:0004,F2664,suggest Sequence destination number,native directory lookup state,AX candidate1..99; not ownership reservation,See Stage22 contracts; not a public API,ROM-SCOPED
+F269B,F269:000B,F269B,Song bar total estimator,[BP+6] zero-based Song; repeats and referenced Sequences,AX total/clamp; 16-bit multiply then CWD needs separate overflow audit,See Stage22 contracts; not a public API,ROM-SCOPED
+F274E,F274:000E,F274E,page prelude: close/reopen main when556F flag set,DS556F and current580E,RETF; no meaningful propagated result,"If556F!=0 close,clearflag,reopenmainmode1",ROM-SCOPED
+F277A,F277:000A,F277A,convert Song to destination Sequence,[BP+6] zero-based Song; [BP+8] destination Sequence1..99; shared contexts,"prechecks -13/-14/-16/-17/-3; helper error cleanup; final AX from later operation, not every child checked",See Stage22 contracts; not a public API,ROM-SCOPED
+F2A4D,F277:02DD,F2A4D,copy/rewrite one source stream during conversion,[BP+6] destination bar counter; DS6164 shared buffer and two contexts,AX next bar count at F8-class terminator; reads/writes not checked for general error; no rollback,See Stage22 contracts; not a public API,ROM-SCOPED
+F2AD0,F277:0360,F2AD0,validate Song source references and target conflict,[BP+6] zero-based Song; [BP+8] destination Sequence,"AX0, -17 missing source, -16 destination also source; sentinel-bounded, no independent250 cap",See Stage22 contracts; not a public API,ROM-SCOPED
+F2B24,F277:03B4,F2B24,copy Song time to destination Sequence header context,[BP+6] zero-based Song; main context opened,copies5 bytes to5802..5806; no independent ownership check,See Stage22 contracts; not a public API,ROM-SCOPED
+F2B5A,F2B5:000A,F2B5A,Song conversion size estimate,[BP+6] zero-based Song; reads repeated Sequence sizes,DX:AX bytes; loops first249 slots max; calls size helper which may close/reopen context,See Stage22 contracts; not a public API,ROM-SCOPED
+F2C1C,F2C1:000C,F2C1C,Song name getter with empty-song placeholder,[BP+6] zero-based Song; [BP+8/+A] output far buffer,"AX0 if first repeat is0, AX1 otherwise; string copy without capacity argument",See Stage22 contracts; not a public API,ROM-SCOPED
+F2CAB,F2C1:009B,F2CAB,Song name setter,"[BP+6] zero-based Song; [BP+8/+A] writable string far pointer,17B capacity",writes terminator at caller+16 and copies name; no Song-index check; no unified result,See Stage22 contracts; not a public API,ROM-SCOPED
+F2D02,F2C1:00F2,F2D02,initialize 20 Song names,DS=049E; native default-name templates,writes20*17B name area; no event/PCM deletion,See Stage22 contracts; not a public API,ROM-SCOPED
+F2D73,F2D7:0003,F2D73,select Song and bind native Sequence context,[BP+6] one-based Song number; DS=049E,"writes5573/556F, closes/opens/repositions context; no unified success contract",See Stage22 contracts; not a public API,ROM-SCOPED
+F2F06,F2F0:0006,F2F06,construct destination Sequence template for Song conversion,[BP+6] sourceSong zero-based; [BP+8] destinationSequence,AX0 or early error; deletes existing target before clone; no snapshot of target content,See Stage22 contracts; not a public API,ROM-SCOPED
+F3083,F308:0003,F3083,拍号改写长度差分派,BP+6旧分子;+8旧分母;+A新分子;+C新分母,0不是确认元数据更新,相等长度提前返回；否则保存上下文、重写记录,ROM-SCOPED
+F3145,F308:00C5,F3145,拍号缩短分支,目标小节及新拍号、时间差,逐记录写入反馈未形成统一成功判据,读取事件，编辑/输出时间差,ROM-SCOPED
+F321D,F308:019D,F321D,拍号拉长分支,目标小节及差值/新拍号,同上,读取并重编码范围事件,ROM-SCOPED
+F32F7,F32F:0007,F32F7,total Sequence stored-size query with current-context side effects,[BP+6] ID byte/word comparison; DS=049E,DX:AX=H+payload under valid header; 0 on failed lookup,If requestedID=currentID closes main then reopensmode1 and looksupagain,ROM-SCOPED
+F3371,F337:0001,F3371,Sequence pool byte movement around target anchor,[BP+6/+8] target far; DS=049E native mode/B/E/R/W/U/H globals,AX0/1 completed branch selectors; FFF8(-8) rejected relation; RETF,invalidates cache flags before validation; moves bytes; does not commit global ring cursors; BP direct-body saved; full transitive register/Flags contract UNKNOWN,ROM-SCOPED
+F362D,F362:000D,F362D,page prelude state-drain/transition,DS7A00/79FF/67F3 and native foregroundstate,RETF; no reliable success code,Conditional service call/wait79FF; uses69A7; may reopen selection from67F3,ROM-SCOPED
+F36A7,F362:0087,F36A7,shared prelude before Step Edit and Edit Loop pages,"native state, no explicit args",RETF; no success contract,CallsF362D thenF274E,ROM-SCOPED
+F387B,UNKNOWN,F387B,set context time signature and tick lengths,[BP+6/+8] context far; +A numerator; +C denominator,RETF; writes context3C/3D/3E/40,"ticks per beat=384/denominator, per bar=numerator*384/denominator",ROM-SCOPED
+F3947,F38A:00A7,F3947,resolve display Track number to internal Track,[BP+6] Sequence ID; [BP+8] display index,AX mapping or lookup error; full listing retained,See Stage22 contracts; not a public API,ROM-SCOPED
+F397F,F397:000F,F397F,Erase按模式过滤重写,+6显示轨(0全部)；+8/+A音符选择far；+C模式；+E类别,收尾残余AX；调用者不比较,保留/丢弃事件并累计时间差；工作区非事务,ROM-SCOPED
+F3C06,F397:0296,F3C06,Erase音符筛选谓词,选择far、当前事件和轨标志,0/1,Drums范围外返回1；其他按bitmap/range,ROM-SCOPED
+F3C61,F397:02F1,F3C61,内部混音SysEx子类识别,6164事件缓冲,类别或0,读取厂商/命令字节,ROM-SCOPED
+F3C82,F397:0312,F3C82,通过切换上下文计算范围长度,全局开始/结束位置、当前Sequence,DX:AX=end-start,关闭→打开→定位转换→关闭,ROM-SCOPED
+F3D0B,F3D0:000B,F3D0B,main header expansion and ring cursor relocation,"[BP+6] extra descriptor request, signed; native DS; mode0 only",AX0 success/no-op; FFFD(-3) insufficient measure; RETF,metadata grows by24*extra+6*aux_delta; moves bytes/cursors; BP/SI/DI saved in body; full callee ABI UNKNOWN,ROM-SCOPED
+F40CA,F40C:000A,F40CA,Velocity/Duration原地重写,+6目标；+8操作；+A幅度；+C轨；+ESeq；+10/+12选择far,末尾位置恢复的残余AX，非完整成功合同,共享6164读写、69A7计数、原生上下文切换,ROM-SCOPED
+F4337,F433:0007,F4337,resolve stored Track header identifier,[BP+6] Sequence ID byte; [BP+8] header-track identity,lookup error/-5 not found; otherwise record+1 value; modifies directory lookup state,See Stage22 contracts; not a public API,ROM-SCOPED
+F43C7,UNKNOWN,F43C7,append packed event after flushing time delta,[BP+6/+8] eventfar; +A positive bytecount; DS049E,AX from writer when mode0; otherwise unspecified; RETF,flush88; raw write selector1,ROM-SCOPED
+F43F0,F43F:0000,F43F0,Permanent Transpose重写,+6有符号偏移；+8内部轨0全部；+ASeq,无上下文/Drums/偏移0可早退；未完整成功码,非Drums的98h音符钳位0..127后原地写回,ROM-SCOPED
+F453D,F453:000D,F453D,ALL current-format saver,+6/+8=NUL文件名far pointer；pool已准备,AX=创建/写/关闭状态，分支见报告,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+F485C,F485:000C,F485C,PGM metadata save,+6 1-based Program; DS049E,negative errors; 0 or page code depending dependent sound save,Selects Program; writes 4608-byte PGM then optionally saves separate SND files; enumeration has 65th comparison,ROM-SCOPED
+F4B76,F485:0326,F4B76,Dependent sound save loop,+6/+8 name table far; +A split-name slot or -1,Mixed page/error domain; not an atomic group transaction,"Sequential individual SND save, prompts, directory checks; does not roll back completed metadata file",ROM-SCOPED
+F4DD4,F485:0584,F4DD4,APS metadata save,No explicit args; DS049E initialized globals,negative errors;0 or page code,Writes globals and 8 Program bodies; loop failure bypasses Program selection restore; then SND batch,ROM-SCOPED
+F51AE,F51A:000E,F51AE,SEQ current-format saver,+6/+8=文件名；+A=Sequence ID,AX=写或关闭状态,"See Stage23; read/write native objects, not public API",ROM-SCOPED
+F524E,F524:000E,F524E,SND save supervisor incl split parts,+6 Sound ID; +8 native context/policy (full meaning UNKNOWN),RETF; native child/error status; branch-specific checks,LCD/disk prompts; possible delete existing split file; calls part saver,ROM-SCOPED
+F555A,F524:031A,F555A,Write one SND file or part,+6 Sound ID; +8 part0/1/2,RETF; 0 iff successful helpers/close; F800 existing-file guard; other status propagated,Open/create; writes type and header; sample hardware; singleton DSCA2E,ROM-SCOPED
+F58A7,F524:0667,F58A7,High-level packed sample save,+6 handle; +8/+A sample base32; +C/+E total samplewords32,RETF; 0 complete loop; nonzero child status propagated,5120-byte chunks; shared177A:2C40; voice registers changed,ROM-SCOPED
+F5B44,F5B4:0004,F5B44,运行位置文字更新,共享原生状态,A8F8非零时可抑制更新；不能借作Shift,UNKNOWN,ROM-SCOPED
+F6940,UNKNOWN,UNKNOWN,MIDI Clock sync handler,UNKNOWN,UNKNOWN,sync guards and E969C; interrupt context,ROM-SCOPED
+F695F,UNKNOWN,UNKNOWN,MIDI Start sync handler,UNKNOWN,UNKNOWN,updates AA28/AA2A/AA47 under guards,ROM-SCOPED
+F698F,UNKNOWN,UNKNOWN,MIDI Continue sync handler,UNKNOWN,UNKNOWN,updates AA28/AA2A under guards,ROM-SCOPED
+F69BF,UNKNOWN,UNKNOWN,MIDI Stop sync handler,UNKNOWN,UNKNOWN,updates AA28 and timing state; conditional E9DC call,ROM-SCOPED
+F69F2,F69F:0002,F69F2,错误路径同步设置恢复助手,DS=049E原生状态,不直接清普通01BC队列；完整同步含义未闭合,UNKNOWN,ROM-SCOPED
+F6A98,F69F:00A8,F6A98,同步输出gate辅助,BP+6 word；zero->port206值0Bh，非zero->0Ah；AA48=低byte,RETF，无统一success码；不保存旧gate,See Stage21 contract; not a public API,ROM-SCOPED
+F6F15,F6F1:0005,F6F15,数字选择输出与HELP恢复后继续处理同一事件,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+F6FEB,F6F1:00DB,F6FEB,清普通队列后经公共前台路由等待许可键,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+F7028,F6F1:0118,F7028,菜单键过滤与软键数量条件,UNKNOWN,UNKNOWN,UNKNOWN,ROM-SCOPED
+F71AD,F71A:000D,F71AD,任务2入口,任务入口参数；原生调度现场,任务RETF；不可作为普通插件函数随意调用,UNKNOWN,ROM-SCOPED
+F71F0,F71A:0050,F71F0,任务2音序服务,原生任务运行模式,含提前返回；调用路径不证明实时截止时间,UNKNOWN,ROM-SCOPED
+F77B2,F77B:0002,F77B2,native_kernel_boot,boot descriptor only,UNKNOWN,"initializes TCBs, queues, stacks and callbacks; does not return as ordinary API",ROM-SCOPED
+F78FD,F77B:014D,F78FD,kernel_irq_enter,native interrupt wrapper,F7939:retf,switches outermost interrupt stack; nesting bookkeeping,ROM-SCOPED
+F793A,F77B:018A,F793A,kernel_irq_leave,paired native wrapper,F7974:retf,may schedule before interrupted task resumes,ROM-SCOPED
+F7975,F77B:01C5,F7975,kernel_schedule,native DS/TCB/kernel entry convention,F79D1:retf,saves/restores SS:SP; may transfer to another task,ROM-SCOPED
+F7A2A,F77B:027A,F7A2A,kernel_launch_task,ES:BX entry plus SI TCB,F7A94:retf,RETF dispatch; not ordinary function return,ROM-SCOPED
+F7B3C,F77B:038C,F7B3C,task_activate,DL native task id,F7B58:retf,ready/count/priority state changes; not arbitrary thread creation,ROM-SCOPED
+F7C2A,F77B:047A,F7C2A,task_delay,CX native delay count,F7C51:retf,may suspend current task; 0/-5 return domain; no millisecond claim,ROM-SCOPED
+F7C52,F77B:04A2,F7C52,wake_blocked_delay,DL task id in reviewed caller,F7C81:retf,"wake/cancel wait, not delete task",ROM-SCOPED
+F7D05,F77B:0555,F7D05,periodic_work_init,kernel DI/BX plus ROM callback table,F7D2B:ret,allocates counter words; shared kernel metadata,ROM-SCOPED
+F7D2C,F77B:057C,F7D2C,kernel_tick_service,native wrapper,F7D45:retf,countdown and task0 activation; source frequency not established,ROM-SCOPED
+F7D58,F77B:05A8,F7D58,task0_periodic_scan,own kernel task context,F7D8E:retf,wait counters/callbacks; not foreground UI,ROM-SCOPED
+F7DBC,F77B:060C,F7DBC,retf_callback_dispatch,ES:SI points to far callback,F7DC9:retf,changes DS/ES to SS before synthetic FAR return,ROM-SCOPED
+F7E01,F77B:0651,F7E01,KADAK queue init,ES:BX valid queue; CX capacity; AL width,RETF; AX/FLAGS restored,Encodes width/capacity at +0; clears +2/+4/+6; no allocation,ROM-SCOPED
+F7E22,F77B:0672,F7E22,generic front enqueue entry; noncontiguous shared exit,ES:BX queue; CL byte (native byte queue); other element widths also present,"shared exit F7E81..F7E8D: AX -1 full,0 insert,1 filled",count/front index/payload; CLI critical section via F7EE9; shared saves DS/SI/BP/DX and IF; other Flags not preserved,ROM-SCOPED
+F7ECB,F77B:071B,F7ECB,KADAK queue pop,ES:BX header,CL byte on success; RETF,error/flags require consumer review,ROM-SCOPED
+F7EE9,F77B:0739,F7EE9,队列入口现场设置,ES:BX队列；继承返回地址,BP=容量低14位，DX=已用计数；CLI；留现场供上层统一收尾,UNKNOWN,ROM-SCOPED
+F7FBE,F7FB:000E,F7FBE,wait_object_package_init,ROM table count/capacity,F8016:retf,initializes separate kernel wait objects,ROM-SCOPED
+FCD54,23E9:0364,241F4,TX interrupt handler source (runs at RAM 241F4),UNKNOWN,UNKNOWN,ROM overlay source cannot be labelled RAM-free,ROM-SCOPED
+FCDE2,23E9:03F2,24282,external sync ISR source (runs at RAM 24282),UNKNOWN,UNKNOWN,"realtime scheduler state, timing subrole inferred",ROM-SCOPED
+FD070,23E9:0680,24510,timer0 ISR source (runs at RAM 24510),UNKNOWN,UNKNOWN,coupled to sequencer and front-end events,ROM-SCOPED
+FD7EC,23E9:0DFC,24C8C,event reader dispatcher; selector1/3 branch refined,selector atBP+6; outfar+8/+A; max+ C; for selectors1/3 out.segment MUST be049E,AX copied bytes; RETF; changes context read cursor,LDS out before accessing native context; consumes variable-length stream,ROM-SCOPED
+FD8F8,UNKNOWN,UNKNOWN,overlay index5 channel branch,expects BP established by FD7EC,joins FD901; not self-contained return,NOT an independent function/API,ROM-SCOPED
+FDA86,23E9:1096,24F26,event writer dispatcher; selector1 raw-stream branch,selector1; inputfar; strictly positive length; native context mode0,AX length on normal copy;0 on collision; RETF,writes before collision detection; no rollback; shared cursors and index updates,ROM-SCOPED
+FDBCC,23E9:11DC,2506C,emit pending delta-time record,[BP+6] writer selector; DS:5583 ticks,RETF,if nonzero encodes88 xx yy then clears counter before call,ROM-SCOPED
+FDC5C,23E9:126C,250FC,共享延迟控制请求消费者,DS=049E，6999低字节、原生音序状态；RAM执行,RETF；没有逐项录制成功返回,UNKNOWN,ROM-SCOPED
+FE3B0,23E9:19C0,25850,当前上下文事件写入封装,[BP+6/+8]context far，[+A/+C]event far，[+E]length,context首字节非0时跳过；无统一成功保证,UNKNOWN,ROM-SCOPED
+FE484,23E9:1A94,25924,overlay context route,[BP+6/+8] eventfar; +A len; +C flag,RETF,calls context lookup FE5FB and FE4B5,ROM-SCOPED
+FE4B5,23E9:1AC5,25955,route to internal and MIDI outputs,"eventfar,+A length,+C routing,+E mode (see listing)",RETF,"temporarily changes first4 event bytes, restores them; outputs queues",ROM-SCOPED
+FE7EE,23E9:1DFE,25C8E,事件输出前的移调与路由,事件far、模式flag,RETF,检查Drums，调用临时移调，最后恢复原事件轨/音符word,ROM-SCOPED
+FEA2A,23E9:203A,25ECA,临时移调状态变化前的活动事件清理,原生71xx表,RETF,遍历活动表、调用收尾助手,ROM-SCOPED
+FEA4C,23E9:205C,25EEC,internal event drain and UART kick,DS049E; guarded by6894,RETF,queue8 -> E1D00; UART control writes,ROM-SCOPED
+FEE44,23E9:2454,262E4,原生事件流写分派,选择器、far数据指针、长度,重写/缓冲等模式各不同；非统一bool,UNKNOWN,ROM-SCOPED
+FEE86,23E9:2496,26326,运行事件临时移调助手,事件far、目标内部轨0全部；699B偏移,RETF,98/90/80/A0的byte2按偏移钳位,ROM-SCOPED
+E2DF5,E1FC:0E35,E2DF5,native cold Sound audition through the Tools wrapper,"DS=049E; four word arguments in order: owned Sound ID, 0033h, FFFFh, FFFFh; idle DSP",raw return value is unspecified; wrapper checks native voice ownership after return,Observed synthetic owner 61h or 62h and DSP playback on the exact audition path,WRAPPER-OBSERVED
+E9B94,E9B0:0094,E9B94,submit one MIDI Clock byte through the checked Tools path,DS:SI points to the selected native output ring; CL=F8h; wrapper checks capacity and masks interrupts,raw return value is unspecified; Tools supplies its own CF result,One F8 byte on each selected MAME UART in the MIDI example; scope is the checked foreground wrapper,WRAPPER-OBSERVED
+EAEC2,EAE5:0072,EAEC2,native boot continuation used by the Tools cold page handoff,incoming native foreground stack and restored register frame; release or retain the existing cold lease,control resumes stock startup; no return to the cold page,Native return to Play/Record; normal and resident lease behavior covered by their examples,WRAPPER-OBSERVED
