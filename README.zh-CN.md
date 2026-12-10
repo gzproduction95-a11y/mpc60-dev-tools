@@ -10,6 +10,8 @@
 
 [从空白电脑开始](docs/first-run.zh-CN.md) · [深度调试](docs/debugging.md)
 
+把这个仓库链接和你自备的 ROM 交给编程 Agent，它就能帮你配置 MPC60 开发环境、构建示例并在 MAME 中验证运行。
+
 MPC60 Dev Tools 是一套独立开发工具，用于为 Akai MPC60 系列的不同系统版本编写增强功能和实用程序。工具包包含 NASM 示例、磁盘镜像打包与校验、原生接口文档，以及面向开发者和 AI 的本地 MAME MCP 服务。
 
 原版 Vimana 3.15B5 是首个支持目标。随包的 SYS 构建器、原生运行示例和 MAME 流程均按该版本验证。电脑端磁盘镜像检查和回读工具也适用于其他系统版本使用的兼容镜像。使用者自备 ROM。详见[兼容性说明](docs/compatibility.md)。

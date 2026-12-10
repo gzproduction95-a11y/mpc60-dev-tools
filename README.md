@@ -10,6 +10,8 @@ One toolkit. For taking the MPC60 further.
 
 [Start on a new computer](docs/first-run.md) · [Deep debugging](docs/debugging.md)
 
+Give a coding agent this repository link and your own ROMs, and it can set up the MPC60 development environment, build the examples, and verify them in MAME.
+
 MPC60 Dev Tools is an independent development toolkit for building enhancements
 and utilities for the Akai MPC60 family across system software versions.
 It includes NASM examples, disk image packaging and verification, native
