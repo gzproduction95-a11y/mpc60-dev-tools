@@ -20,6 +20,20 @@ MPC60 Dev Tools 是一套独立开发工具，用于为 Akai MPC60 系列的不�
 [中文开发参考](docs/research.md) · [AI 开发指南](docs/agent-guide.md) ·
 [项目模板](examples/project-template/README.md) · [故障排查](docs/troubleshooting.md)
 
+## 按系统版本查资料
+
+先看[三版对照](docs/research/systems.md)，也可以直接看
+[3.10e](docs/research/stock-310e.zh-CN.md)、[2.14](docs/research/stock-214.zh-CN.md)
+或 [3.15B5](docs/research.md)。3.10e 和 2.14 的手册与地址索引覆盖启动、内存、输入、
+采样、音序、磁盘和同步。两版目前提供研究资料，SYS 构建器、示例和 MAME MCP 仍以 B5 为运行目标。
+
+```sh
+python3 -B -m tools.research --system 3.10e "Swing"
+python3 -B -m tools.research --system 2.14 05F4:A656
+```
+
+查资料无需 ROM。已有合并镜像时，运行 `python3 -B -m tools.research --rom /path/to/combined.bin` 可在本机识别版本。
+
 ## 示例
 
 | 示例 | 演示内容 |

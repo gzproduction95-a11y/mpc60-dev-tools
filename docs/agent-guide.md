@@ -6,6 +6,21 @@ Codex and generic stdio launch settings. For a manual setup see
 stock ROM, auxiliary ROMs, and a disposable copy of the given disk image. It
 runs one MAME child per server instance.
 
+## Select the firmware before using the runtime
+
+For research, start with the [system profiles](research/systems.md).
+Use `python3 -B -m tools.research --system 2.14 "Sound"` or
+`python3 -B -m tools.research --system 3.10e "Sequence"` without a ROM.
+With an operator-supplied combined image, use
+`python3 -B -m tools.research --rom /path/to/combined.bin`. Record the
+returned system and digest. Unknown images fail closed.
+
+If `tools_runtime_supported` is false, use the matching handbook and index
+only. Keep the system, address kind, evidence label and test conditions
+together when citing a result. Do not run the B5 installation, builder,
+examples or MCP boot steps below for that target. A port observation
+does not establish a stock API. Do not rename a B5 SYS for 2.14.
+
 ## First session on a new host
 
 1. Identify the host, Python and available executable paths. Follow the

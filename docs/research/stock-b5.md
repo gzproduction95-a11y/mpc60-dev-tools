@@ -1,5 +1,7 @@
 # Stock Vimana 3.15B5 research handbook
 
+[Compare systems](systems.md) · [3.10e](stock-310e.md) · [2.14](stock-214.md) · [Timing Correct comparison](stock-310e.md#timing)
+
 This handbook describes the 256 KiB combined stock image with SHA-256
 `8995715f6297a7e42ddf8f0552d8c2c28d025776ce83a3aa885b1516e717bee9`.
 The [native function index](native-functions.csv) is searchable by physical ROM

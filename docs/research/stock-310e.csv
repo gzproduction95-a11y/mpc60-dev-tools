@@ -1,0 +1,165 @@
+rom_address,runtime_cs_ip,runtime_address,kind,observed_role,observed_inputs,observed_return,observed_effect_or_limit,evidence,b5_reference,reference
+FFFF0,UNKNOWN,FFFF0,boot,Reset vector,UNKNOWN,UNKNOWN,"First hop to FFF00, then C0000. No SYS context yet.",ROM-SCOPED,FFFF0,stock-310e.md#boot
+FFF00,UNKNOWN,FFF00,boot,Reset trampoline,UNKNOWN,UNKNOWN,Transfers to physical C0000.,ROM-SCOPED,FFF00,stock-310e.md#boot
+C0000,UNKNOWN,C0000,boot,Cold initialization,UNKNOWN,UNKNOWN,Initializes low RAM and vectors before the floppy SYS path.,ROM-SCOPED,C0000,stock-310e.md#boot
+C0031,UNKNOWN,C0031,site,DMA0 vector initialization,UNKNOWN,UNKNOWN,Sets the offset of INT 0Ah. Segment still zero at C0046 in the CPU model.,CPU-OBSERVED,UNKNOWN,stock-310e.md#boot
+C0046,UNKNOWN,C0046,site,MAME early vector checkpoint,UNKNOWN,UNKNOWN,Flat-memory control failed before SYS search. Successful tests used a one-time compatibility action.,MAME-PROBE,UNKNOWN,stock-310e.md#boot
+C025F,UNKNOWN,C025F,interrupt,INT 45h MZ loader,UNKNOWN,UNKNOWN,Shared loader core. The caller and its stack differ from B5.,ROM-SCOPED,C025F,stock-310e.md#boot
+C0474,UNKNOWN,C0474,interrupt,INT 41h disk file service,UNKNOWN,UNKNOWN,Common 3.x core. File handles and disk state are shared.,ROM-SCOPED,C0474,stock-310e.md#boot
+C17C3,UNKNOWN,C17C3,interrupt,INT 43h LCD text service,UNKNOWN,UNKNOWN,Shared text core. A graphics page must restore the native display path.,ROM-SCOPED,C17C3,stock-310e.md#boot
+C47A0,UNKNOWN,C47A0,boot,Native startup,UNKNOWN,UNKNOWN,Reached even on the failed base-machine control. Does not imply SYS entry.,MAME-PROBE,C4802,stock-310e.md#boot
+C4857,UNKNOWN,C4857,boot,Startup file search,UNKNOWN,UNKNOWN,Floppy and SCSI data discovery have different branches.,ROM-SCOPED,C48B9,stock-310e.md#boot
+C48B3,UNKNOWN,C48B3,site,Stock SCSI SYS bypass,UNKNOWN,UNKNOWN,SCSI skips the SYS section. Loading APS or ALL from SCSI is a separate operation.,ROM-SCOPED,C4915,stock-310e.md#boot
+C48D0,UNKNOWN,C48D0,site,Floppy SYS finder,Wildcard SYS search,"0 on the probe disk, FD00h on the empty control",Observed success on a single PROBE.SYS floppy.,MAME-PROBE,C4932,stock-310e.md#boot
+C48E1,UNKNOWN,C48E1,site,Call to native loader,UNKNOWN,UNKNOWN,"Trace reaches EABC3, then INT 45h.",MAME-PROBE,C4943,stock-310e.md#boot
+C48E6,UNKNOWN,C48E6,site,Native SYS continuation,C472:01C6 saved return,UNKNOWN,Return observed in the later handback probe. Preserve the native frame.,MAME-PROBE,C4948,stock-310e.md#boot
+C48E9,UNKNOWN,C48E9,site,Startup data continuation,UNKNOWN,UNKNOWN,Check subsequent data loads even after a successful return.,ROM-SCOPED,UNKNOWN,stock-310e.md#boot
+EABC3,UNKNOWN,EABC3,boot,Native SYS loader,UNKNOWN,UNKNOWN,Uses temporary interrupt vectors and the load stack.,ROM-SCOPED,EAEB1,stock-310e.md#boot
+EABD4,EAB6:0074,EABD4,boot,Loader handback tail,Restored native stack and segment state,Far return to native startup,Consumes native stack state before continuing at C48E6. Never jump here from a B5 frame.,MAME-PROBE,EAEC2,stock-310e.md#boot
+EAC2B,UNKNOWN,EAC2B,site,INT 45h call site,UNKNOWN,UNKNOWN,The service begins at C025F.,ROM-SCOPED,UNKNOWN,stock-310e.md#boot
+EAC4E,UNKNOWN,EAC4E,site,MZ entry transfer,Valid MZ,0500:0000 for the zero-offset probe,Observed transfer into the probe.,MAME-PROBE,EAF3C,stock-310e.md#boot
+UNKNOWN,0500:0000,05000,ram,SYS entry and native data overlap,SS:SP 0040:45B4 in the probe,UNKNOWN,Restore the overwritten initialized data from this exact ROM before native handback.,MAME-PROBE,05000,stock-310e.md#boot
+UNKNOWN,14AF:26BC,171AC,ram,Saved native stack snapshot,UNKNOWN,UNKNOWN,"Observed BP=26BC and saved return C472:01C6. Stack snapshot only, never an allocation.",MAME-PROBE,UNKNOWN,stock-310e.md#boot
+E4A98,E4A3:0068,E4A98,interrupt,Native NMI vector,UNKNOWN,UNKNOWN,Distinguish the loader vector and the native target.,ROM-SCOPED,E4DDE,stock-310e.md#boot
+E4A3E,E4A3:000E,E4A3E,interrupt,Native INT 12h vector,UNKNOWN,UNKNOWN,Check timer ownership and interrupt masks on handback.,ROM-SCOPED,E4D84,stock-310e.md#boot
+EABC2,EAB6:0062,EABC2,interrupt,Loader INT 02h vector,UNKNOWN,UNKNOWN,Temporary during the loader path.,ROM-SCOPED,UNKNOWN,stock-310e.md#boot
+EABB5,EAB6:0055,EABB5,interrupt,Loader INT 12h vector,UNKNOWN,UNKNOWN,Temporary during the loader path.,ROM-SCOPED,UNKNOWN,stock-310e.md#boot
+F7DE5,UNKNOWN,F7DE5,data,ROM version text,UNKNOWN,UNKNOWN,Text is a cross-check. Select the profile by full image SHA-256.,ROM-SCOPED,UNKNOWN,stock-310e.md#memory
+F7DB0,049E:0000,049E0,data,Initialized globals,UNKNOWN,UNKNOWN,483Ch bytes copied to RAM. DS is 049E.,ROM-SCOPED,F8110,stock-310e.md#memory
+F83D0,UNKNOWN,F83D0,data,Native data source under SYS,UNKNOWN,UNKNOWN,Corresponds to RAM 05000 in the initialized data copy. Read only the overwritten span.,ROM-SCOPED,F8730,stock-310e.md#memory
+UNKNOWN,UNKNOWN,0921C,ram,Zero-initialized globals,UNKNOWN,UNKNOWN,Upper endpoint 11A4E excluded. Not scratch space.,ROM-SCOPED,09298,stock-310e.md#memory
+FC610,244B:0000,244B0,overlay,Executable RAM overlay,UNKNOWN,UNKNOWN,2500h bytes. Last byte at 269AF. Use runtime offsets only after initialization.,ROM-SCOPED,FC9F0,stock-310e.md#memory
+UNKNOWN,049E:592C,0A30C,ram,Sequence pool base pointer,UNKNOWN,UNKNOWN,Observed start 2000:69C0. Check the segment and offset together.,MAME-PROBE,0A388,stock-310e.md#memory
+UNKNOWN,049E:5930,0A310,ram,Sequence pool upper pointer,UNKNOWN,UNKNOWN,Cold upper limit 7000:FFFE. Re-read after reservation or recovery.,MAME-PROBE,0A38C,stock-310e.md#memory
+UNKNOWN,049E:5924,0A304,ram,Sequence live end pointer,UNKNOWN,UNKNOWN,Equals the base only in the tested empty state. Movement invalidates old tail pointers.,MAME-PORT,0A380,stock-310e.md#memory
+UNKNOWN,049E:5928,0A308,ram,Sequence lookup pointer candidate,UNKNOWN,UNKNOWN,A port maps this pair alongside the B5 lookup result. Lifetime unverified.,STATIC-CANDIDATE,0A384,stock-310e.md#memory
+UNKNOWN,2000:69C0,269C0,ram,Sequence arena start,UNKNOWN,UNKNOWN,1600 bytes above the B5 start. Do not reuse the B5 capacity.,MAME-PROBE,26380,stock-310e.md#memory
+F7486,F745:0036,F7486,data,Native task table pointer,UNKNOWN,UNKNOWN,References 1721:0020. Foreground task 7 was observed in Main.,ROM-SCOPED,UNKNOWN,stock-310e.md#memory
+UNKNOWN,1721:0020,17230,ram,Task state,UNKNOWN,UNKNOWN,Check the current task before DSP or foreground operations.,ROM-SCOPED,UNKNOWN,stock-310e.md#memory
+C4850,UNKNOWN,C4850,site,Startup dispatcher call,UNKNOWN,UNKNOWN,Leads to the native dispatcher. CS-relative tables belong to each host.,ROM-SCOPED,UNKNOWN,stock-310e.md#panel
+D8586,D858:0006,D8586,entry,UI dispatcher,UNKNOWN,UNKNOWN,Calls native Main through D8683. Has local branch tables.,ROM-SCOPED,D8883,stock-310e.md#panel
+D8683,UNKNOWN,D8683,site,Dispatcher call to Main,UNKNOWN,UNKNOWN,Verify the destination and saved frame together.,ROM-SCOPED,UNKNOWN,stock-310e.md#panel
+D7342,D734:0002,D7342,entry,Main foreground page,UNKNOWN,UNKNOWN,Owns transport refresh and keyboard dispatch.,ROM-SCOPED,D763F,stock-310e.md#panel
+D7C73,UNKNOWN,D7C73,site,Main poll call,UNKNOWN,UNKNOWN,A native refresh can resemble a page exit.,ROM-SCOPED,UNKNOWN,stock-310e.md#panel
+C4F79,C4C3:0349,C4F79,entry,Foreground key poll,UNKNOWN,UNKNOWN,"Preserve press and release ownership, return flags and the active page.",ROM-SCOPED,C4FDB,stock-310e.md#panel
+C5D42,C5D2:0022,C5D42,entry,LCD cursor helper,UNKNOWN,UNKNOWN,B5 counterpart identified by call sites. Parameter contract not exported.,ROM-SCOPED,C5DA4,stock-310e.md#panel
+C5D77,C5D2:0057,C5D77,entry,LCD text output helper,UNKNOWN,UNKNOWN,B5 counterpart identified by call sites. Keep native text state intact.,ROM-SCOPED,C5DD9,stock-310e.md#panel
+FD412,244B:0E02,252B2,overlay,Panel receive path in RAM,UNKNOWN,UNKNOWN,"Queue activity can coincide with display scanning. Check press, release and overflow separately.",ROM-SCOPED,UNKNOWN,stock-310e.md#panel
+D7FBA,D734:0C7A,D7FBA,entry,Main track selection helper,UNKNOWN,UNKNOWN,Same-segment caller at D79D1. Requires Main context.,ROM-SCOPED,D82B7,stock-310e.md#panel
+D8254,D734:0F14,D8254,entry,Main local helper 1,UNKNOWN,UNKNOWN,Caller D74EB. Individual semantics unresolved.,ROM-SCOPED,D8551,stock-310e.md#panel
+D8268,D734:0F28,D8268,entry,Main local helper 2,UNKNOWN,UNKNOWN,Caller D7B09. Individual semantics unresolved.,ROM-SCOPED,D8565,stock-310e.md#panel
+D82B8,D734:0F78,D82B8,entry,Main local helper 3,UNKNOWN,UNKNOWN,Caller D75E7. Individual semantics unresolved.,ROM-SCOPED,D85B5,stock-310e.md#panel
+D8521,D734:11E1,D8521,entry,Main local helper 4,UNKNOWN,UNKNOWN,Caller D7CF4. Individual semantics unresolved.,ROM-SCOPED,D881E,stock-310e.md#panel
+E80BA,E80B:000A,E80BA,entry,Byte queue producer counterpart,UNKNOWN,UNKNOWN,"Queue selection, capacity and concurrency require separate proof.",ROM-SCOPED,E83D6,stock-310e.md#panel
+F3349,F334:0009,F3349,entry,Page transition counterpart,UNKNOWN,UNKNOWN,State-drain side effects require caller review.,ROM-SCOPED,F362D,stock-310e.md#panel
+F3FEB,F3FE:000B,F3FEB,entry,Foreground helper counterpart,UNKNOWN,UNKNOWN,Far call observed statically. Complete role unresolved.,ROM-SCOPED,F42CF,stock-310e.md#panel
+UNKNOWN,049E:488C,0926C,ram,Foreground cursor field,UNKNOWN,UNKNOWN,Check the active page and field descriptors together.,MAME-PORT,UNKNOWN,stock-310e.md#panel
+UNKNOWN,049E:4893,09273,ram,Foreground field descriptors,UNKNOWN,UNKNOWN,Page-specific records. Confirm the active menu before interpretation.,ROM-SCOPED,UNKNOWN,stock-310e.md#panel
+UNKNOWN,049E:A876,0F256,ram,Pad bank,UNKNOWN,UNKNOWN,Observe with the Program slot and mapping before translating a physical Pad.,MAME-PORT,0F2D2,stock-310e.md#panel
+UNKNOWN,049E:5792,0A172,ram,Current Sequence slot,UNKNOWN,UNKNOWN,Read with mode and current record. A slot alone does not identify a live cursor.,MAME-PORT,0A1EE,stock-310e.md#sequence
+UNKNOWN,049E:5D0E,0A6EE,ram,Sequence context mode,UNKNOWN,UNKNOWN,Step Edit observed in mode 0. Do not equate all modes with committed data.,MAME-PORT,0A76A,stock-310e.md#sequence
+UNKNOWN,049E:5D10,0A6F0,ram,Current record far pointer,UNKNOWN,UNKNOWN,A context reopen can invalidate it.,MAME-PORT,0A76C,stock-310e.md#sequence
+UNKNOWN,049E:5D14,0A6F4,ram,Five event ring pointers,UNKNOWN,UNKNOWN,20 bytes through offset 5D27. Snapshot together before decoding.,MAME-PORT,0A770,stock-310e.md#sequence
+UNKNOWN,049E:5D48,0A728,ram,Prefetched ticks,UNKNOWN,UNKNOWN,384 ticks observed in the two-bar Step Edit fixture.,MAME-PORT,0A7A4,stock-310e.md#sequence
+UNKNOWN,049E:5507,09EE7,ram,Elapsed ticks,UNKNOWN,UNKNOWN,Read in the same snapshot as the ring and prefetch.,MAME-PORT,09F63,stock-310e.md#sequence
+E78C5,E78C:0005,E78C5,entry,Directional memory copy counterpart,UNKNOWN,UNKNOWN,Do not infer overlap or interrupt safety.,ROM-SCOPED,E7BE1,stock-310e.md#sequence
+E7E08,E7E0:0008,E7E08,entry,Far pointer addition counterpart,UNKNOWN,UNKNOWN,Segmented pointer helper. No exported argument ABI.,ROM-SCOPED,E8124,stock-310e.md#sequence
+E7E57,E7E0:0057,E7E57,entry,Physical pointer difference counterpart,UNKNOWN,UNKNOWN,Context and concurrency unresolved.,ROM-SCOPED,E8173,stock-310e.md#sequence
+E7EA9,E7E0:00A9,E7EA9,entry,Far pointer normalization counterpart,UNKNOWN,UNKNOWN,Do not assume a flat 16-bit offset.,ROM-SCOPED,E81C5,stock-310e.md#sequence
+EAFC7,EAFC:0007,EAFC7,entry,Sequence transition helper,UNKNOWN,UNKNOWN,Associated with sequence switching. Full calling contract unresolved.,ROM-SCOPED,EB2B5,stock-310e.md#sequence
+EC0AB,EC0A:000B,EC0AB,entry,Sequence close and commit,Stopped foreground and validated current context,UNKNOWN,Can publish changes. Do not use as an abort primitive.,MAME-PORT,EC38F,stock-310e.md#sequence
+EDD97,EDD9:0007,EDD97,entry,Sequence lookup,UNKNOWN,UNKNOWN,"Observe the slot, lookup result and current context separately.",MAME-PORT,EE07B,stock-310e.md#sequence
+EF4FD,EF4F:000D,EF4FD,entry,Sequence seek,UNKNOWN,UNKNOWN,Position analysis affects playback state. Guard transport.,MAME-PORT,EF7E1,stock-310e.md#sequence
+F1539,F153:0009,F1539,entry,Open or rebind Sequence,UNKNOWN,UNKNOWN,Can materialize an empty slot. A failed reopen needs explicit rollback.,MAME-PORT,F181D,stock-310e.md#sequence
+ECDEB,UNKNOWN,ECDEB,entry,Create Sequence candidate,UNKNOWN,UNKNOWN,Pattern alignment only. Different from the observed context-open path.,STATIC-CANDIDATE,ED0CF,stock-310e.md#sequence
+F2D9F,UNKNOWN,F2D9F,entry,Change meter candidate,UNKNOWN,UNKNOWN,Local match only. No public call contract.,STATIC-CANDIDATE,F3083,stock-310e.md#sequence
+F3093,UNKNOWN,F3093,entry,Sequence compaction candidate,UNKNOWN,UNKNOWN,Potentially invalidates every following record.,STATIC-CANDIDATE,F3377,stock-310e.md#sequence
+UNKNOWN,049E:7983,0C363,ram,Transport play state,UNKNOWN,UNKNOWN,A playing context can change while the foreground renders.,MAME-PORT,0C3DF,stock-310e.md#sequence
+UNKNOWN,049E:5D34,0A714,ram,Current transport tick,UNKNOWN,UNKNOWN,"Capture with the active Sequence slot, mode and current bar.",MAME-PORT,UNKNOWN,stock-310e.md#sequence
+UNKNOWN,17DC:5444,1D204,ram,Program record pool,UNKNOWN,UNKNOWN,Eight 077Eh-byte records. First Note starts at +3Eh and each Note uses 24 bytes.,MAME-PORT,1CBE4,stock-310e.md#audio
+UNKNOWN,049E:AB23,0F503,ram,Active Program far pointer,UNKNOWN,UNKNOWN,"Compare with the slot, then re-read after loading a new Program.",MAME-PORT,0F57F,stock-310e.md#audio
+UNKNOWN,049E:BD5C,1073C,ram,Active Program slot,UNKNOWN,UNKNOWN,Expected index below eight in the observed foreground.,MAME-PORT,107B8,stock-310e.md#audio
+UNKNOWN,UNKNOWN,10867,ram,Sample allocation records,UNKNOWN,UNKNOWN,The observed check covers 300 rows. Allocation can move live Sound data.,MAME-PORT,UNKNOWN,stock-310e.md#audio
+DB598,UNKNOWN,DB598,entry,Sounds menu,UNKNOWN,UNKNOWN,Includes the sampling and Program management paths.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DC47E,UNKNOWN,DC47E,entry,Program management submenu,UNKNOWN,UNKNOWN,Selection and confirmation run in the native page context.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DC523,UNKNOWN,DC523,entry,Copy Note page,UNKNOWN,UNKNOWN,Uses a local redraw table. Check the destination Note and adjacent records.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DC8DF,UNKNOWN,DC8DF,entry,Copy Program page,UNKNOWN,UNKNOWN,Uses a different redraw table. Confirm destination and slot identity.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DCB81,UNKNOWN,DCB81,site,Initialize one Program confirmation,UNKNOWN,UNKNOWN,Destructive branch. Do not call as a query.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DCCCD,UNKNOWN,DCCCD,site,Initialize all Programs confirmation,UNKNOWN,UNKNOWN,Affects multiple slots. Do not call as a query.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+C27B5,UNKNOWN,C27B5,data,Pitch table,UNKNOWN,UNKNOWN,181 entries shared with B5. Extended Note or Sound tuning requires additional logic.,ROM-SCOPED,C27B5,stock-310e.md#audio
+E1CC9,UNKNOWN,E1CC9,entry,Program Note dispatch,UNKNOWN,UNKNOWN,Native range 35 through 98. Check the selected Program and source.,ROM-SCOPED,E1FC7,stock-310e.md#audio
+E22EE,UNKNOWN,E22EE,entry,Voice preparation,UNKNOWN,UNKNOWN,Recheck ownership and pitch before triggering a voice.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+E24C8,UNKNOWN,E24C8,site,Pitch sum clamp,UNKNOWN,UNKNOWN,Native limiting stage. Extended tuning tests used separate code.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+E3411,UNKNOWN,E3411,entry,Sound slot scan,UNKNOWN,UNKNOWN,"128 descriptors, not 128 simultaneously active voices.",ROM-SCOPED,E371D,stock-310e.md#audio
+E322B,UNKNOWN,E322B,entry,Native Sound allocation,UNKNOWN,UNKNOWN,Account for compaction and partial failure. Re-read source pointers afterward.,ROM-SCOPED,E3531,stock-310e.md#audio
+UNKNOWN,049E:AB27,0F507,ram,Sound descriptor table,UNKNOWN,UNKNOWN,128 records of 36 bytes. The mono probe rejects nonzero type at offset 13h.,MAME-PORT,0F583,stock-310e.md#audio
+UNKNOWN,049E:A99E,0F37E,ram,Edit Sound state,UNKNOWN,UNKNOWN,Check current edit context before borrowing a voice.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+UNKNOWN,049E:7931,0C311,ram,Sampling capture state,UNKNOWN,UNKNOWN,Do not transfer PCM across a capture transition.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+UNKNOWN,049E:AAD3,0F4B3,ram,DSP voice owner state,UNKNOWN,UNKNOWN,Recheck ownership after acquiring the semaphore.,ROM-SCOPED,0F52F,stock-310e.md#audio
+UNKNOWN,049E:AA29,0F409,ram,Voice timers,UNKNOWN,UNKNOWN,A silent output does not establish a free voice.,ROM-SCOPED,0F485,stock-310e.md#audio
+UNKNOWN,17DC:06AC,1846C,ram,Panel Pad FIFO,UNKNOWN,UNKNOWN,Distinguish panel ingress from MIDI and sequence events.,ROM-SCOPED,17E4C,stock-310e.md#audio
+UNKNOWN,17DC:2B36,1A8F6,ram,Voice FIFO,UNKNOWN,UNKNOWN,A queued trigger still has an owner.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+E3D88,E3CB:00D8,E3D88,entry,Acquire DSP semaphore 1,UNKNOWN,UNKNOWN,Check task context and avoid recursive acquisition.,ROM-SCOPED,E40CE,stock-310e.md#audio
+E3D91,E3CB:00E1,E3D91,entry,Release DSP semaphore 1,UNKNOWN,UNKNOWN,Release only a lock acquired by this operation.,ROM-SCOPED,E40D7,stock-310e.md#audio
+F7CDD,F7C5:008D,F7CDD,entry,Kernel semaphore acquire path,UNKNOWN,UNKNOWN,DSP wrapper selects semaphore 1. Potentially blocking.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+F7D1B,F7C5:00CB,F7D1B,entry,Kernel semaphore release path,UNKNOWN,UNKNOWN,Task and owner state matter.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+E3E6C,E3E6:000C,E3E6C,entry,Silence sends and stereo routes on an idle voice,UNKNOWN,UNKNOWN,May interrupt playback on a busy voice.,ROM-SCOPED,E41B2,stock-310e.md#audio
+E1B32,E1B3:0002,E1B32,entry,PCM transfer preparation,UNKNOWN,UNKNOWN,Adjacent preparation path. Direction and state must be validated independently.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+E1C24,E1C2:0004,E1C24,entry,Native PCM block transfer,UNKNOWN,UNKNOWN,"Reads or writes DSP data. Requires range, ownership and latch checks.",ROM-SCOPED,E1F22,stock-310e.md#audio
+E3D9A,E3D9:000A,E3D9A,entry,Native pitch mute,UNKNOWN,UNKNOWN,Voice side effects. Not a general stop operation.,ROM-SCOPED,E40E0,stock-310e.md#audio
+E2DB0,E2DB:0000,E2DB0,entry,Envelope and pitch restoration,UNKNOWN,UNKNOWN,Requires the correct native voice state.,ROM-SCOPED,E30AE,stock-310e.md#audio
+E3D5C,UNKNOWN,E3D5C,site,DSP trigger write tail,UNKNOWN,UNKNOWN,44 aligned bytes matched B5. Does not measure real output latency.,ROM-SCOPED,E40A2,stock-310e.md#audio
+DB64B,UNKNOWN,DB64B,site,Sounds menu sampling call,UNKNOWN,UNKNOWN,Transfers to the sampling page. Context is required.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DAA83,DAA8:0003,DAA83,entry,Sampling page,UNKNOWN,UNKNOWN,"Separate foreground controls, worker and ADC capture stages.",ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+DB180,UNKNOWN,DB180,entry,Sampling worker,UNKNOWN,UNKNOWN,"Ready, cancellation and recording have different lifetimes.",ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+EA950,UNKNOWN,EA950,entry,ADC capture path,UNKNOWN,UNKNOWN,Length and Stop observations come from modeled ADC input.,ROM-SCOPED,UNKNOWN,stock-310e.md#audio
+CA445,CA44:0005,CA445,entry,Disk load menu,UNKNOWN,UNKNOWN,Dispatches different file types. Menu state is not a file handle.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+DD542,DD54:0002,DD542,entry,Save menu,UNKNOWN,UNKNOWN,Check pending drive and file state before interpreting the result.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+D6359,D635:0009,D6359,entry,PGM standalone loader,UNKNOWN,UNKNOWN,"Separate selection, read, resolution and close stages.",ROM-SCOPED,UNKNOWN,stock-310e.md#files
+C4978,UNKNOWN,C4978,site,Startup PGM load call,UNKNOWN,UNKNOWN,Distinct from the interactive Disk load call.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+CA5FC,UNKNOWN,CA5FC,site,Disk PGM load call,UNKNOWN,UNKNOWN,Native caller may prompt for a missing associated Sound.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+F4578,F457:0008,F4578,entry,PGM save,UNKNOWN,UNKNOWN,A successful body write does not imply a successful file close.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+D687A,D635:052A,D687A,entry,APS load,UNKNOWN,UNKNOWN,Eight native Program records and associated Sounds. Check total capacity before replacing state.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+C491D,UNKNOWN,C491D,site,Startup APS load call,UNKNOWN,UNKNOWN,Data autoload follows SYS handling.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+F4AF0,F457:0580,F4AF0,entry,APS save,UNKNOWN,UNKNOWN,The tested native body is 17843 bytes. Optional extensions are separate.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+D6CD9,D635:0989,D6CD9,entry,Associated Sound resolution,UNKNOWN,UNKNOWN,"Check unique names, missing files, retries and cancellation.",ROM-SCOPED,UNKNOWN,stock-310e.md#files
+D6E20,UNKNOWN,D6E20,site,Associated SND load call,UNKNOWN,UNKNOWN,Associated and standalone loads use the native Sound loader.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+F4F6A,F4F6:000A,F4F6A,entry,SND save,UNKNOWN,UNKNOWN,"Check final sample count, file close and disk readback.",ROM-SCOPED,UNKNOWN,stock-310e.md#files
+CA56A,UNKNOWN,CA56A,site,Disk SND load call,UNKNOWN,UNKNOWN,Leads to E6A0:000B.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+DE29A,UNKNOWN,DE29A,site,Menu SND save call,UNKNOWN,UNKNOWN,Leads to F4F6:000A.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+F4A94,UNKNOWN,F4A94,site,Associated SND save call,UNKNOWN,UNKNOWN,The associated-file path can fail after a successful Program write.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+E6A0B,E6A0:000B,E6A0B,entry,SND load,UNKNOWN,UNKNOWN,Version and optional extensions require their own validation.,ROM-SCOPED,E6D27,stock-310e.md#files
+FC6EB,UNKNOWN,FC6EB,site,SCSI low-level code match,UNKNOWN,UNKNOWN,649 bytes correspond to Akai 2.14 F5096. Does not imply SYS boot support.,ROM-SCOPED,UNKNOWN,stock-310e.md#files
+UNKNOWN,049E:4CCF,096AF,ram,Primary MIDI Clock output selection,UNKNOWN,UNKNOWN,Tested through the native Tempo and Sync page.,MAME-PORT,UNKNOWN,stock-310e.md#timing
+E5E42,UNKNOWN,E5E42,entry,PAR parameter read path,UNKNOWN,UNKNOWN,Additional port or grid state needs a separate extension.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+DF860,UNKNOWN,DF860,site,Tempo and Sync page code,UNKNOWN,UNKNOWN,Check page state before interpreting Clock controls.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FC993,244B:0383,24833,overlay,UART A transmit,UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FC9AC,244B:039C,2484C,overlay,UART B transmit,UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FC9C5,244B:03B5,24865,overlay,UART C transmit,UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FC9E5,244B:03D5,24885,overlay,UART D transmit (hardware gated),UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FD3FE,244B:0DEE,2529E,overlay,MIDI real-time output,UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FDBD2,244B:15C2,25A72,overlay,MIDI song position pointer,UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FCAD6,244B:04C6,24976,overlay,"Transport restart, first call",UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FCB2A,244B:051A,249CA,overlay,"Transport restart, second call",UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FCB82,244B:0572,24A22,overlay,Transport preparation,UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FCBB9,244B:05A9,24A59,overlay,"Transport stop, first call",UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+FCFFB,244B:09EB,24E9B,overlay,"Transport stop, second call",UNKNOWN,UNKNOWN,Call site in the RAM copy. Observe the native output state before interpreting it.,ROM-SCOPED,UNKNOWN,stock-310e.md#timing
+C4BDF,UNKNOWN,C4BDF,site,Timer0 setup,UNKNOWN,UNKNOWN,Register setup agrees with B5. Host latency remains unmeasured.,ROM-SCOPED,C4C41,stock-310e.md#timing
+FCC96,244B:0686,24B36,overlay,Timer0 interrupt in RAM,UNKNOWN,UNKNOWN,1915 bytes aligned with B5. The relocated operands and their callees matter.,ROM-SCOPED,FD070,stock-310e.md#timing
+FD3D9,244B:0DC9,25279,overlay,MIDI Clock F8 enqueue gate,UNKNOWN,UNKNOWN,Checks low three counter bits. Output helper has a distinct port condition.,ROM-SCOPED,FD7B3,stock-310e.md#timing
+E9899,UNKNOWN,E9899,entry,MIDI output helper,UNKNOWN,UNKNOWN,Port 4 can be masked conditionally. Hardware meaning unconfirmed.,ROM-SCOPED,E9B94,stock-310e.md#timing
+C335B,UNKNOWN,C335B,data,Timing Correct label pointers,UNKNOWN,UNKNOWN,Seven native choices.,ROM-SCOPED,C3363,stock-310e.md#timing
+C337B,UNKNOWN,C337B,data,Timing Correct interval table,UNKNOWN,UNKNOWN,Intervals measured in ticks. No stock 1/64 pair.,ROM-SCOPED,C339B,stock-310e.md#timing
+E090B,UNKNOWN,E090B,site,Timing Correct table registration,UNKNOWN,UNKNOWN,Use the stock seven-choice table for stock comparisons.,ROM-SCOPED,E0C6A,stock-310e.md#timing
+E0AA8,UNKNOWN,E0AA8,site,Timing Correct Swing update,Grid and Swing 50 to 75 percent,Effective Swing and tick interval,Only indices 1 and 3 preserve the selected percentage.,CPU-OBSERVED,E0DE1,stock-310e.md#timing
+E0AB6,UNKNOWN,E0AB6,site,Swing reset,UNKNOWN,UNKNOWN,"Other indices reset to 50 percent, including straight 1/32.",CPU-OBSERVED,UNKNOWN,stock-310e.md#timing
+E0CD5,UNKNOWN,E0CD5,entry,Swing position calculation,Effective percentage and grid ticks,Second position within a pair,Truncated integer division. Does not predict analog timing.,CPU-OBSERVED,E0FD3,stock-310e.md#timing
+UNKNOWN,049E:4CE2,096C2,ram,Timing Correct grid index,UNKNOWN,UNKNOWN,"Tested as a table index, not a universal grid identifier.",CPU-OBSERVED,0973E,stock-310e.md#timing
+UNKNOWN,049E:4CE1,096C1,ram,Requested and effective Swing,UNKNOWN,UNKNOWN,Update may replace the requested value.,CPU-OBSERVED,0973D,stock-310e.md#timing
+UNKNOWN,049E:54FC,09EDC,ram,Grid interval in ticks,UNKNOWN,UNKNOWN,Read after native update.,CPU-OBSERVED,09F58,stock-310e.md#timing
+UNKNOWN,049E:54FF,09EDF,ram,Swing offbeat position,UNKNOWN,UNKNOWN,Word result on the CPU fixtures.,CPU-OBSERVED,09F5B,stock-310e.md#timing
+F70F3,UNKNOWN,F70F3,site,Note Repeat held branch,UNKNOWN,UNKNOWN,OFF behavior differs from B5. Test stops at send or skip decision.,CPU-OBSERVED,F744F,stock-310e.md#timing
+E9548,E951:0038,E9548,entry,Tempo to Timer0 reload,"30.0 to 300.0 BPM, scale 4096",Reload word at DS:AA16,2701 input values per ROM matched at unit scale.,CPU-OBSERVED,E9864,stock-310e.md#timing
+UNKNOWN,049E:A9D1,0F3B1,ram,Current tempo,UNKNOWN,UNKNOWN,Tenths of BPM in the CPU fixture.,CPU-OBSERVED,0F42D,stock-310e.md#timing
+UNKNOWN,049E:AA12,0F3F2,ram,Tempo scale,UNKNOWN,UNKNOWN,Unit scale 4096. Other scales not covered.,CPU-OBSERVED,0F46E,stock-310e.md#timing
+UNKNOWN,049E:AA16,0F3F6,ram,Timer0 reload word,UNKNOWN,UNKNOWN,"Calculated value, not elapsed time.",CPU-OBSERVED,0F472,stock-310e.md#timing

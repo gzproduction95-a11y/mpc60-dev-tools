@@ -30,6 +30,22 @@ for the tested scope. Bring your own ROMs.
 [Project template](examples/project-template/README.md) ·
 [Troubleshooting](docs/troubleshooting.md)
 
+## Research by system
+
+[Compare the three systems](docs/research/systems.md) or jump to
+[3.10e](docs/research/stock-310e.md), [2.14](docs/research/stock-214.md) or
+[3.15B5](docs/research/stock-b5.md). The 3.10e and 2.14 guides cover boot,
+RAM, input, audio, sequencing, files and timing. Their address indexes
+are for research only. The SYS builder, examples and MAME MCP still target B5.
+
+```sh
+python3 -B -m tools.research --system 3.10e "Swing"
+python3 -B -m tools.research --system 2.14 05F4:A656
+```
+
+These searches need no ROM. To identify your own combined image locally,
+run `python3 -B -m tools.research --rom /path/to/combined.bin`.
+
 ## Examples
 
 | Example | What it demonstrates |

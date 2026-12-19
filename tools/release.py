@@ -22,7 +22,10 @@ PUBLIC_DOCS = (
     "first-run.md", "first-run.zh-CN.md", "debugging.md",
     "hardware-acceptance.md", "hello-contract.md", "mcp.md", "page-development.md",
     "provenance.md", "github-release-copy.md", "quickstart.md", "research.md", "research/native-functions.csv",
-    "research/stock-b5.md", "troubleshooting.md", "validation.md",
+    "research/stock-b5.md", "research/systems.md",
+    "research/stock-310e.md", "research/stock-310e.zh-CN.md", "research/stock-310e.csv",
+    "research/stock-214.md", "research/stock-214.zh-CN.md", "research/stock-214.csv",
+    "research/timing-correct.csv", "troubleshooting.md", "validation.md",
 )
 PUBLIC_RUNTIME = ("audition", "disk", "graphics", "midi", "state", "ui")
 PUBLIC_TOOLS = (

@@ -4,6 +4,8 @@
 
 已验证的主机是 **macOS ARM64，建议用 Python 3.12**。MCP 最低需要 Python 3.10。拿到源码或发行 ZIP 后，从工具包目录运行命令。发行 ZIP 可以在没有 Git 的电脑上使用，先核对[发行校验值](troubleshooting.md#verify-the-package)。
 
+仅查 [3.10e 或 2.14 的资料](research/systems.md)时，可以直接用离线查询命令，跳过下方的 B5 安装流程。
+
 ## 1. 安装与自检
 
 | 电脑现状 | 做法 |

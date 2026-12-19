@@ -5,6 +5,7 @@
 | SYS bootstrap, foreground pages and runtime includes | Tools assembly defines the code in the SYS. The builder verifies the SHA-256 and length of the supplied stock B5 ROM. The native restoration bytes are read from the machine's EPROM at runtime. |
 | HFE readback | The MPC60 project wrote the verifier in-house from the HFE v1 and IBM MFM specifications. See [HFE verifier provenance](#hfe-verifier-provenance) for the source history and license. |
 | Vimana research | The index contains 509 research entries and three Tools wrapper targets. It records the project's factual addresses, interface observations and evidence labels. The public files omit raw REA paths, full disassembly and executable ROM data. |
+| [3.10e and 2.14 research](research/systems.md) | Original bilingual summaries of the project's boot comparisons, native mappings, isolated CPU observations and MAME experiments. The two CSV indexes record functional facts and limits. The timing CSV contains numerical inputs and outputs only. No ROM bytes, disassembly, patch payloads, private source or raw session logs are included. |
 | MAME control | The Tools stdio service and Lua bridge use the existing isolated MAME ownership model and project panel mapping. The operator supplies MAME, the stock and auxiliary ROMs, and any native test fixtures. |
 | Example assets | Tools generates its default mono audition tone and includes the small example configuration record. User WAV, SND, ALL and ROM inputs and MAME memory dumps remain outside the release archive. |
 
@@ -13,6 +14,22 @@ the named Git commit. A release archive includes reviewable source, guides,
 generated SYS/IMG/HFE media, checksums and summarized evidence. Third-party
 executables, private product implementations, raw REA workspaces and Git
 history stay outside that list.
+
+## Research sources and scope
+
+- **3.10e** draws on the December 2026 ROM comparison, the separate Timing
+  Correct and Timer0 study, cold-return probes, native Sequence and PCM
+  mappings, plus the panel, allocator, media and synchronization test records.
+  The modified-EPROM SCSI experiment is cited only to identify the stock limit.
+- **2.14** draws on the December 2026 stock 2.x loader study, later callback,
+  foreground, arena and media probes, native SET and ALL controls, and separate
+  sequence, Sound, stereo, expanded-memory, Program and MIDI port tests.
+- The address indexes retain site types, evidence and links back to the
+  relevant handbook sections. `timing-correct.csv` transcribes 520 pairs of
+  effective Swing and second-tick results from isolated CPU runs. Division
+  names use `T` for triplets. No recorded performance or ROM table is shipped.
+  The handbooks state where a modeled input, a special build or a hardware
+  report limits a conclusion.
 
 ## HFE verifier provenance
 

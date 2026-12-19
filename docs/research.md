@@ -1,5 +1,9 @@
 # 原版 Vimana 3.15B5 开发参考
 
+[系统研究总览](research/systems.md) · [3.10e 研究手册](research/stock-310e.zh-CN.md) · [2.14 研究手册](research/stock-214.zh-CN.md)
+
+以下地址及示例只适用于 B5。查其他版本时用 `tools.research --system 3.10e` 或 `--system 2.14` 选择独立索引。
+
 本文供实现和复核本工具包使用。工作基线是 256 KiB 的原版 Vimana 3.15B5 合并 ROM，SHA-256 为 `8995715f6297a7e42ddf8f0552d8c2c28d025776ce83a3aa885b1516e717bee9`。实物 EPROM 芯片位置、其他 ROM 版本和不同机型分别验证。
 
 [English stock B5 handbook](research/stock-b5.md) · [Native function index](research/native-functions.csv)

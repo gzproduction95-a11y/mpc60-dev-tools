@@ -8,6 +8,9 @@ Python 3.10 or later. The first-run check builds all eight examples for
 stdio. Use a terminal in the toolkit directory. A release ZIP can be used
 without Git. Check its [SHA-256](troubleshooting.md#verify-the-package) first.
 
+For [3.10e and 2.14 research](research/systems.md), use the offline
+lookup commands in that guide. You can skip the B5 installation below.
+
 ## 1. Get Python and choose how to install the tools
 
 | What you have | What to use |

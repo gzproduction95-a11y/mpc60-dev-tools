@@ -1,0 +1,132 @@
+rom_address,runtime_cs_ip,runtime_address,kind,observed_role,observed_inputs,observed_return,observed_effect_or_limit,evidence,b5_reference,reference
+FFFF0,UNKNOWN,FFFF0,boot,Reset vector,UNKNOWN,UNKNOWN,Indirect transfer to FE00:1C00. The 2.x bootstrap precedes application initialization.,ROM-SCOPED,UNKNOWN,stock-214.md#boot
+FFC00,FE00:1C00,FFC00,boot,BIOS startup,UNKNOWN,UNKNOWN,"Initial stack 0000:2FDC. DS, ES and SS start at zero.",ROM-SCOPED,UNKNOWN,stock-214.md#boot
+FFD26,UNKNOWN,FFD26,site,INT 45h installation,UNKNOWN,UNKNOWN,Vector points to FE00:0000.,ROM-SCOPED,UNKNOWN,stock-214.md#boot
+FFD7E,UNKNOWN,FFD7E,data,Boot filename SYSTEM.SYS,UNKNOWN,UNKNOWN,Fixed FAT 8.3 name. A renamed 3.x binary still has the wrong contract.,ROM-SCOPED,UNKNOWN,stock-214.md#boot
+FFD30,UNKNOWN,FFD30,site,Boot file selection,UNKNOWN,UNKNOWN,Load segment derived from the BIOS work area. Uses INT 45h.,ROM-SCOPED,UNKNOWN,stock-214.md#boot
+FE000,FE00:0000,FE000,interrupt,INT 45h MZ loader,SYSTEM.SYS and segment 02FE,Entry and optional stack on success,"Reads a 28-byte header, handles relocations and closes through INT 41h.",ROM-SCOPED,UNKNOWN,stock-214.md#boot
+FFD4B,UNKNOWN,FFD4B,site,MZ handoff,UNKNOWN,UNKNOWN,"Far jump, no caller frame to pop. Check for an optional header stack.",MAME-PROBE,UNKNOWN,stock-214.md#boot
+UNKNOWN,02FE:0000,02FE0,ram,Zero-offset SYS entry,"Zero CS, IP, SS and SP in this MZ",Entry stack 0000:2FDC,Only 32 bytes below the initialized data destination. A large payload cannot simply stay here.,MAME-PROBE,UNKNOWN,stock-214.md#boot
+UNKNOWN,0000:2FDC,02FDC,ram,BIOS stack top,UNKNOWN,UNKNOWN,SP 2FD8 after two probe pushes. Later kernel stacks are distinct.,MAME-PROBE,UNKNOWN,stock-214.md#boot
+FFD67,FE00:1D67,FFD67,boot,Native fallback and probe continuation,UNKNOWN,UNKNOWN,Resumes the original ROM path before application initialization.,MAME-PROBE,UNKNOWN,stock-214.md#boot
+C0008,C000:0008,C0008,boot,ROM main startup,UNKNOWN,UNKNOWN,Overwrites memory occupied by a large SYS. Plan lifetimes before handback.,MAME-PROBE,UNKNOWN,stock-214.md#boot
+C005F,UNKNOWN,C005F,site,Kernel transfer,UNKNOWN,UNKNOWN,2.14 enters D894:0000. Do not use the 2.12 destination.,ROM-SCOPED,UNKNOWN,stock-214.md#boot
+D8940,D894:0000,D8940,entry,Kernel initialization,UNKNOWN,UNKNOWN,Native tasks and runtime DS are established after early loading.,ROM-SCOPED,UNKNOWN,stock-214.md#boot
+C0047,C000:0047,C0047,site,Native clear continuation,DS=F2B8 and ES=0300 in the trace,UNKNOWN,Observed SS:SP 0000:2FDC before the native kernel stack switch.,MAME-PROBE,UNKNOWN,stock-214.md#boot
+UNKNOWN,05F4:D370,132B0,ram,Initialization callback stack snapshot,UNKNOWN,UNKNOWN,"SS, DS and ES were 05F4. Stack snapshot only. Do not allocate here.",MAME-PROBE,UNKNOWN,stock-214.md#memory
+F2B80,0300:0000,03000,data,Initialization copy,UNKNOWN,UNKNOWN,"ROM data fills RAM 03000 to 0AAEF. Includes executable areas, task entries and callbacks.",ROM-SCOPED,UNKNOWN,stock-214.md#memory
+UNKNOWN,UNKNOWN,0AAF0,ram,Zero-initialization start,UNKNOWN,UNKNOWN,Loop end comparison uses segment 1E97. Not free memory.,ROM-SCOPED,UNKNOWN,stock-214.md#memory
+UNKNOWN,05F4:0000,05F40,ram,Runtime data segment base,UNKNOWN,UNKNOWN,Distinguish DS 05F4 from the initial copy segment 0300.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+F5A94,0300:2F14,05F14,data,Startup callback slot,UNKNOWN,UNKNOWN,Observed restored to C021:0004 before entering native code.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+C0214,C021:0004,C0214,entry,Original initialization callback,UNKNOWN,UNKNOWN,One-shot probe restored the slot before chaining.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+F5A7E,0300:2EFE,05EFE,data,Foreground task entry field,UNKNOWN,UNKNOWN,Task row 8. Original C035:000D was restored after one dispatch.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+D8B76,D894:0236,D8B76,site,Task startup dispatch,UNKNOWN,UNKNOWN,18-byte rows. Reads entry point and initial stack.,ROM-SCOPED,UNKNOWN,stock-214.md#memory
+C035D,C035:000D,C035D,entry,Original foreground startup,UNKNOWN,UNKNOWN,Runs before native Main and automatic data loading completes.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+C35F8,C35F:0008,C35F8,entry,Native Main dispatcher,UNKNOWN,UNKNOWN,A foreground probe reached it once and returned to Play/Record.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+D8E91,D894:0551,D8E91,entry,Current task query,UNKNOWN,UNKNOWN,A task can change while waiting on a DSP lock.,ROM-SCOPED,UNKNOWN,stock-214.md#memory
+D4B6E,D4B6:000E,D4B6E,entry,Sequence pool initialization,UNKNOWN,UNKNOWN,Uses a nonzero top on the observed boot path. Sampling exit can initialize the pool again.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+UNKNOWN,05F4:9B92,0FAD2,ram,Sequence upper bound pointer,UNKNOWN,UNKNOWN,Cold 7000:FFFE. One probe kept 7000:FBFE through Main.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+UNKNOWN,05F4:9B96,0FAD6,ram,Sequence pool base pointer,UNKNOWN,UNKNOWN,Observed 1000:E970 in the stock and reserved runs.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+UNKNOWN,05F4:9B9A,0FADA,ram,Sequence lookup scratch pointer,UNKNOWN,UNKNOWN,Native lookup can overwrite it. Preserve its previous value across independent observations.,MAME-PORT,UNKNOWN,stock-214.md#memory
+UNKNOWN,05F4:9B9E,0FADE,ram,Sequence live end pointer,UNKNOWN,UNKNOWN,Protect the terminator and committed data from DMA and temporary storage.,MAME-PORT,UNKNOWN,stock-214.md#memory
+UNKNOWN,1000:E970,1E970,ram,Native Sequence arena start,UNKNOWN,UNKNOWN,Also a native sampling scratch destination. Not free while sequences are live.,MAME-PROBE,UNKNOWN,stock-214.md#memory
+C3678,UNKNOWN,C3678,site,Play/Record dispatcher call,UNKNOWN,UNKNOWN,Preserve the native page frame and CS-relative tables.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C22A2,C22A:0002,C22A2,entry,Play/Record page,UNKNOWN,UNKNOWN,"Context includes native text, menu state and key queue.",ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C2598,UNKNOWN,C2598,site,Play/Record input call,UNKNOWN,UNKNOWN,Preserve registers and flags on the original return path.,MAME-PROBE,UNKNOWN,stock-214.md#panel
+D981A,D97F:002A,D981A,entry,Foreground key read,UNKNOWN,UNKNOWN,Consumes input. Observed SK1 78h and SK2 79h in Play/Record.,MAME-PROBE,UNKNOWN,stock-214.md#panel
+C2D8E,C22A:0AEE,C2D8E,site,SK1 Track branch,UNKNOWN,UNKNOWN,Mode-specific action.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C2DC5,C22A:0B25,C2DC5,site,SK2 Solo branch,UNKNOWN,UNKNOWN,Mode-specific action.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C32A7,C22A:1007,C32A7,entry,Track Mute query,UNKNOWN,UNKNOWN,"Use the internal track mapping, not the display number.",ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C32C2,C22A:1022,C32C2,entry,Track Mute update,UNKNOWN,UNKNOWN,Native state mutation. No general setter contract.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C3342,C22A:10A2,C3342,entry,Track display update,UNKNOWN,UNKNOWN,Relies on foreground text state.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,0000:2C2A,02C2A,ram,LCD text shadow,UNKNOWN,UNKNOWN,Eight rows of 40. Preserve updates while graphics own the LCD.,MAME-PORT,UNKNOWN,stock-214.md#panel
+UNKNOWN,0000:2EAA,02EAA,ram,Text cursor state,UNKNOWN,UNKNOWN,Restore with the shadow on exit.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:4BF0,0AB30,ram,Foreground key FIFO,UNKNOWN,UNKNOWN,Observed capacity check for eight entries. Avoid consuming another page's releases.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:4C32,0AB72,ram,Solo state,UNKNOWN,UNKNOWN,Two SK2 events toggled then restored Solo in the probe.,MAME-PROBE,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:53DB,0B31B,ram,Native page mode,UNKNOWN,UNKNOWN,"004D in Main, 024C in the sampled edit context. Guard each page separately.",ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:5503,0B443,ram,Pad bank state,UNKNOWN,UNKNOWN,Stock panel uses A and B. Extra banks belong to extensions.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:94E8,0F428,ram,Visible-to-internal track map,UNKNOWN,UNKNOWN,FFh can mark an unassigned mapping.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:954C,0F48C,ram,Track flags,UNKNOWN,UNKNOWN,Interpret with the mapped track and current context.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:9D36,0FC76,ram,Current internal track,UNKNOWN,UNKNOWN,Display selection and internal index are separate.,MAME-PROBE,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:A04C,0FF8C,ram,Visible track selection,UNKNOWN,UNKNOWN,Recheck after creating a new sequence.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+DD405,UNKNOWN,DD405,site,Physical Pad decode,UNKNOWN,UNKNOWN,Native A/B bank offset path.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+DD506,UNKNOWN,DD506,site,Physical Pad decode companion,UNKNOWN,UNKNOWN,Native A/B offset. Do not infer C/D playback from the stored Pad byte.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+DD4F8,DD2F:0208,DD4F8,site,Note Variation slider receiver,UNKNOWN,UNKNOWN,Panel message B0 01 updates the slider sample.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+UNKNOWN,05F4:8B4F,0EA8F,ram,Note Variation slider value,UNKNOWN,UNKNOWN,Observed as a source for velocity in edit tests. External CC20 is a separate MIDI path.,MAME-PORT,UNKNOWN,stock-214.md#panel
+C29A0,UNKNOWN,C29A0,site,Play/Record track field handling,UNKNOWN,UNKNOWN,Native field 7 owns the visible selection and its bindings.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+DA14F,D97F:095F,DA14F,entry,Native field redraw,UNKNOWN,UNKNOWN,Fields 7 and 8 refer to endpoints in the tested Sound editor only.,ROM-SCOPED,UNKNOWN,stock-214.md#panel
+C25B1,C22A:0311,C25B1,site,Native Next Sequence selection,UNKNOWN,UNKNOWN,Stopped selection and playing queue use different branches.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:7E10,0DD50,ram,Transport state,UNKNOWN,UNKNOWN,Stopped and running paths differ. A changing state invalidates edit guards.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:9D34,0FC74,ram,Current Sequence slot,UNKNOWN,UNKNOWN,Playing slot stays current until the native boundary.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:9D35,0FC75,ram,Next Sequence queue,UNKNOWN,UNKNOWN,"FFh observed during native consumption, then zero. Do not overwrite an in-flight handoff.",MAME-PORT,UNKNOWN,stock-214.md#sequence
+D602B,D602:000B,D602B,entry,Sequence lookup,Target slot on native stack,UNKNOWN,Caller reads a scratch far pointer at DS:9B9A. Preserve it if observing.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+D55E8,D55E:0008,D55E8,entry,Sequence context close and commit,UNKNOWN,UNKNOWN,Can publish edits. Use only with the live matched context.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+D6A82,D6A8:0002,D6A82,entry,Native Sequence open,UNKNOWN,UNKNOWN,Failure and old cursor state must be checked separately.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+D5BCD,D5BC:000D,D5BCD,entry,Format new Sequence slot,Validated empty slot,AX zero accepted by the observed caller,May change visible track state.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+E9D7E,E9D7:000E,E9D7E,entry,Delete Sequence slot,UNKNOWN,UNKNOWN,Destructive. A rollback must prove that it owns the newly created slot.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+F170E,F170:000E,F170E,entry,Event insertion,Valid native edit buffer,"Written byte count, seven for the tested note",Require a complete event before reporting success.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+D4CD8,D4CD:0008,D4CD8,entry,Native marker and bar key path,UNKNOWN,UNKNOWN,Do not locate during playback or while using an alternate Song context.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94A6,0F3E6,ram,Sequence context,UNKNOWN,UNKNOWN,Committed and open edit buffers require different decoding.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94AC,0F3EC,ram,Event body end pointer,UNKNOWN,UNKNOWN,Check both segment and offset against the pool.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94B0,0F3F0,ram,Event body start pointer,UNKNOWN,UNKNOWN,Do not equate the physical first byte with the logical event origin.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94B4,0F3F4,ram,Event ring start,UNKNOWN,UNKNOWN,Rotated events can cross a 64 KiB boundary.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94B8,0F3F8,ram,Edit gap high pointer,UNKNOWN,UNKNOWN,Skip the gap and account for pending delta time.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94BC,0F3FC,ram,Edit gap low pointer,UNKNOWN,UNKNOWN,Take a consistent snapshot with the high pointer.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94CC,0F40C,ram,Native transport tick,UNKNOWN,UNKNOWN,Pair with bar position. Locate tests cover stopped transport.,MAME-PORT,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:94E0,0F420,ram,Edit pending delta,UNKNOWN,UNKNOWN,Do not drop elapsed time when joining the two sides of a gap.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:A059,0FF99,ram,Edit elapsed time,UNKNOWN,UNKNOWN,Interpret with the active context only.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+UNKNOWN,05F4:A06E,0FFAE,ram,Alternate Song context,UNKNOWN,UNKNOWN,A Sequence cursor alone is insufficient for locating.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+F4B52,UNKNOWN,04FD2,overlay,Native record scan,UNKNOWN,UNKNOWN,Original scan covers 32 positions. The port adds its own mapping.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+DFBF9,UNKNOWN,DFBF9,site,Native event dispatch to RAM,UNKNOWN,UNKNOWN,Check that the RAM code matches the active ROM.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+F531F,0579:000F,0579F,overlay,Native drum Note start,UNKNOWN,UNKNOWN,RAM code installed by the initialization copy. The mask is inside the routine.,ROM-SCOPED,UNKNOWN,stock-214.md#sequence
+F532A,0579:001A,057AA,overlay,Playback Pad index mask,UNKNOWN,UNKNOWN,Stock playback aliases 33 to 1 and 49 to 17. A saved SEQ can still retain the larger values.,MAME-STOCK,UNKNOWN,stock-214.md#sequence
+C36DB,UNKNOWN,C36DB,site,Sounds menu call,UNKNOWN,UNKNOWN,Page dispatch to C663:0007.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+C66E2,UNKNOWN,C66E2,site,Edit Sound page call,UNKNOWN,UNKNOWN,Dispatch to C73D:0005. Page two has a separate path.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+C75F5,UNKNOWN,C75F5,site,Edit Sound input poll,UNKNOWN,UNKNOWN,Sound ID observed at SS:[BP-15h] only in this page frame.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:A656,10596,ram,Native Sound descriptor table,UNKNOWN,UNKNOWN,"34 records of 59 bytes. Name at +0, PCM start +18 and length +22 in decimal bytes.",MAME-PORT,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:5218,0B158,ram,Selected native drum,UNKNOWN,UNKNOWN,Check the assignment before resolving a Sound ID.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:AE2C,10D6C,ram,Drum to Sound assignment,UNKNOWN,UNKNOWN,A reused slot can point at a different sample.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:521E,0B15E,ram,Requested sampling duration,UNKNOWN,UNKNOWN,Tenths of a second. Recompute after a change to free memory.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:BF44,11E84,ram,DSP semaphore count,UNKNOWN,UNKNOWN,Observed free value FFFFh. Verify owner and both timers too.,MAME-PORT,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:BF46,11E86,ram,DSP semaphore owner,UNKNOWN,UNKNOWN,Observed free owner FFh. A precheck alone cannot grant ownership.,MAME-PORT,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:B1BB,110FB,ram,Voice 1 phase timer,UNKNOWN,UNKNOWN,Wait for native release before a PCM read.,MAME-PORT,UNKNOWN,stock-214.md#audio
+UNKNOWN,05F4:B1DB,1111B,ram,Voice 1 playback timer,UNKNOWN,UNKNOWN,Check together with the phase timer and DSP lock.,MAME-PORT,UNKNOWN,stock-214.md#audio
+C0295,C021:0085,C0295,entry,Native DSP semaphore acquire path,DX=1 in the PCM caller,AX zero accepted by caller,The tested caller checks the native return before accessing the DSP.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+C02D3,C021:00C3,C02D3,entry,Native DSP semaphore release path,DX=1 in the PCM caller,UNKNOWN,Restore the data latch and release only if acquired.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+EF8C5,EF8C:0005,EF8C5,entry,Native PCM read,UNKNOWN,UNKNOWN,One tested reader capped transfers at 56 words and borrowed idle voice 1. Not a hardware maximum.,MAME-PORT,UNKNOWN,stock-214.md#audio
+EFBF1,EFBF:0001,EFBF1,entry,Native PCM write,UNKNOWN,UNKNOWN,"Changes sample memory. Validate source identity, range, stopped transport and all voices first.",ROM-SCOPED,UNKNOWN,stock-214.md#audio
+EFB6E,EFB3:003E,EFB6E,entry,DSP voice parking helper,UNKNOWN,UNKNOWN,Only one part of restoring a borrowed idle voice.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+DF05C,DF05:000C,DF05C,entry,Free Sample RAM count,UNKNOWN,UNKNOWN,Sums free extents across 80 records. Total is not the largest contiguous extent.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+F1AC7,F175:0377,F1AC7,entry,Free native Sound slot query,UNKNOWN,UNKNOWN,A slot is distinct from sufficient sample space.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+F175B,F175:000B,F175B,entry,Sound allocation,DS-local padded name and sample count in tested caller,Caller checks AX against expected slot,The source can move even on failure. Check ownership and refresh pointers.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+DF136,DF13:0006,DF136,entry,Sample extent return path,UNKNOWN,UNKNOWN,Observed in trim handling. Recheck source and neighboring extents.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+DE062,DE06:0002,DE062,entry,Sampling meter setup,UNKNOWN,UNKNOWN,Installs the meter IRQ while still waiting for Ready.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+DE1A3,UNKNOWN,DE1A3,site,DMA1 meter preparation,UNKNOWN,UNKNOWN,"ADC port 01A0h, 2000 words at the native Sequence start. Runs before recording.",ROM-SCOPED,UNKNOWN,stock-214.md#audio
+C76DF,UNKNOWN,C76DF,site,Native Sound endpoint commit path,UNKNOWN,UNKNOWN,Recalculates the permitted range and envelope from signed millisecond fields.,ROM-SCOPED,UNKNOWN,stock-214.md#audio
+DC84F,DC84:000F,DC84F,entry,Native ALL load,UNKNOWN,UNKNOWN,Replaces Sequence and Song data. Do not assume a newer format can be loaded.,ROM-SCOPED,UNKNOWN,stock-214.md#files
+UNKNOWN,05F4:8E65,0EDA5,ram,Native file version scratch,UNKNOWN,UNKNOWN,A header check can change this field. Do not treat it as persistent format metadata.,ROM-SCOPED,UNKNOWN,stock-214.md#files
+C20ED,C04F:1BFD,C20ED,entry,Native file version validation for SND and ALL,UNKNOWN,UNKNOWN,"Version 0 mono fixture accepted, tested version 2 file refused by the stock reader.",ROM-SCOPED,UNKNOWN,stock-214.md#files
+DB022,DAC4:03E2,DB022,entry,SND loader,UNKNOWN,UNKNOWN,31-byte base header followed by version-dependent data.,ROM-SCOPED,UNKNOWN,stock-214.md#files
+C93AE,C8B5:085E,C93AE,entry,SET size calculation,UNKNOWN,UNKNOWN,3072-byte overhead plus packed sample data. Two 12-bit samples per three bytes in the even-length fixture.,ROM-SCOPED,UNKNOWN,stock-214.md#files
+F4FFA,UNKNOWN,F4FFA,site,SCSI device and status path,UNKNOWN,UNKNOWN,"Ports 0220h, 0222h, 0228h and 0230h. No stock SCSI SYS claim.",ROM-SCOPED,UNKNOWN,stock-214.md#files
+F5096,UNKNOWN,F5096,site,SCSI low-level comparison window,UNKNOWN,UNKNOWN,649 aligned bytes also correspond to 3.10e FC6EB. Higher-level disk contracts differ.,ROM-SCOPED,FCACB,stock-214.md#files
+C9FB2,C9FB:0002,C9FB2,entry,Native Tempo page,UNKNOWN,UNKNOWN,Depends on local page tables and original stack state.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:4E78,0ADB8,ram,Primary MIDI Clock output,UNKNOWN,UNKNOWN,Distinct from a session-specific second output and from drum MIDI channel routing.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:8D78,0ECB8,ram,MIDI transmission active flag,UNKNOWN,UNKNOWN,Check output state before interpreting the real-time path.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+F4D84,0519:0074,05204,overlay,MIDI real-time producer,CL transport byte and BL port in the observed path,UNKNOWN,Native RAM copy. Check transmit state and selected physical port.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+F4D56,0519:0046,051D6,overlay,MIDI song position path,UNKNOWN,UNKNOWN,Check position before Continue and compare each enabled output independently.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+F2E39,UNKNOWN,032B9,overlay,MIDI output drain path,UNKNOWN,UNKNOWN,RAM code from the initialization copy. Queue ownership is time-sensitive.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+FFC80,UNKNOWN,FFC80,site,Early Timer1 setup,UNKNOWN,UNKNOWN,Initial count 61A8h. Runtime ownership may change.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+FFDA2,FE00:1DA2,FFDA2,interrupt,Timer1 INT 12h handler,UNKNOWN,UNKNOWN,Acknowledges the interrupt before INT 42h dispatch.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+DDB94,UNKNOWN,DDB94,site,Runtime timer update,UNKNOWN,UNKNOWN,Increments DS:5505. Coarse epoch and fine timer phase differ.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:5505,0B445,ram,Timer epoch,UNKNOWN,UNKNOWN,Observed near 10 ms per increment. Pending wrap can invalidate a timestamp.,MAME-PORT,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:4E7A,0ADBA,ram,Sync input mode,UNKNOWN,UNKNOWN,MTC mode 5 in the observed host.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+F4797,04AE:0137,04C17,overlay,MTC conversion loop in RAM,UNKNOWN,UNKNOWN,Large time conversions delayed serial reception in a scan fixture. Physical MIDI latency remains unknown.,MAME-PORT,UNKNOWN,stock-214.md#timing
+E7DF7,E7DE:0017,E7DF7,site,MIDI input drain continuation,UNKNOWN,UNKNOWN,Return address only. A queue consumer must respect caller and routing state.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:5176,0B0B6,ram,Native stereo mixer level area,UNKNOWN,UNKNOWN,Do not assume the same scale as a 3.x Program.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:51B6,0B0F6,ram,Native send level area,UNKNOWN,UNKNOWN,Inspect send level and destination separately.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:5284,0B1C4,ram,Native send destinations,UNKNOWN,UNKNOWN,A muted main output alone does not imply a silent individual output.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:52AD,0B1ED,ram,Sequence stereo mixer source selection,UNKNOWN,UNKNOWN,Interpret with current sequence and mixer mode.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:52AE,0B1EE,ram,Sequence individual mixer source selection,UNKNOWN,UNKNOWN,Independent of stereo mixer source.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:9FAC,0FEEC,ram,Native Sequence mixer levels,UNKNOWN,UNKNOWN,Per-sequence state differs from master and extended Program values.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
+UNKNOWN,05F4:9FEC,0FF2C,ram,Native Sequence send data,UNKNOWN,UNKNOWN,Check the selected mixer source before interpreting.,ROM-SCOPED,UNKNOWN,stock-214.md#timing
